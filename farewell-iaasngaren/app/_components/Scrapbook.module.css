@@ -1,83 +1,226 @@
 .desk {
+  position: relative;
   display: grid;
   place-items: center;
-  min-height: 100vh;
-  min-height: 100dvh;
-  background: #854925 url("/journal/desk.webp") center / cover no-repeat;
-  box-shadow: inset 0 0 12vmin rgb(46 16 4 / 32%);
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  background: #854925 url("/journal/desk.webp") center / cover;
+  box-shadow: inset 0 0 12vmin #2e100452;
+  user-select: none;
 }
 
-.album {
+.book {
   position: relative;
-  /* Keep the paper, binding and future content in the same coordinate space. */
-  width: min(94vw, 167vh, 1800px);
-  width: min(94vw, 167dvh, 1800px);
+  width: min(94vw, 157dvh, 1800px);
   aspect-ratio: 1652 / 908;
-  background: url("/journal/album.webp") center / 100% 100% no-repeat;
-  isolation: isolate;
+  touch-action: pan-y pinch-zoom;
+  cursor: pointer;
+  perspective: 240vw;
+  transition: transform 0s cubic-bezier(.3,.1,.24,1);
+  filter: drop-shadow(.45vmin 1.3vmin 1vmin #260e03af);
 }
 
-/* A contact shadow below the page stack and a softer one on the desk. */
-.album::before {
-  content: "";
+.base, .baseRight, .leaf {
   position: absolute;
-  inset: 1% 0.45% 0.65%;
-  z-index: -1;
-  border-radius: 2% / 3%;
-  box-shadow:
-    0.2vmin 0.8vmin 0.65vmin rgb(28 8 1 / 66%),
-    0.9vmin 2vmin 2.8vmin rgb(34 10 1 / 50%);
-}
-
-.left,
-.right {
-  position: absolute;
-  inset-block: 5%;
-  width: 44%;
+  inset: 0 50% 0 0;
   container-type: inline-size;
 }
 
-.left {
-  left: 4%;
+.baseRight, .leaf { inset: 0 0 0 50%; }
+
+.leaf {
+  transform-origin: left;
+  transform-style: preserve-3d;
+  transition: transform 0s cubic-bezier(.3,.1,.24,1);
 }
 
-.right {
-  right: 4%;
-}
-
-/* Edge lighting stays above the paper and never intercepts page gestures. */
-.album::after {
-  content: "";
+.recto, .verso {
   position: absolute;
-  inset: 0.5%;
-  border-radius: 2% / 3%;
-  pointer-events: none;
-  background:
-    radial-gradient(ellipse 18% 45% at 0 0, rgb(93 54 17 / 17%), transparent),
-    linear-gradient(116deg, transparent 72%, rgb(117 57 9 / 6%));
+  inset: 0;
+  backface-visibility: hidden;
 }
 
-@media (orientation: portrait) {
-  .desk {
-    background-position: left center;
-  }
+.verso { transform: rotateY(180deg); }
 
-  .album {
-    width: min(91vw, 78vh, 900px);
-    width: min(91vw, 78dvh, 900px);
-    aspect-ratio: 826 / 908;
-    background-size: 200% 100%;
-    background-position: left center;
-    border-radius: 3% 1% 1% 3%;
-    box-shadow: 0.45vmin 0 #552815;
-  }
+.left, .right, .front, .back {
+  position: absolute;
+  inset: 0;
+  background: url("/journal/album.webp") left / 200% 100% no-repeat;
+  color: #342820;
+}
 
-  .left {
-    left: 8%;
-    width: 88%;
-  }
+.right { background-position: right; }
 
-  .right {
-    display: none;
+.front, .back {
+  background: url("/journal/front.webp") center / 100% 100% no-repeat;
+}
+
+.back { background-image: url("/journal/back.webp"); }
+
+.front span {
+  position: absolute;
+  left: 98%;
+  top: 46%;
+  width: max-content;
+  padding: 1.4cqw 4cqw;
+  transform: rotate(-3deg);
+  background: #f9e6ca;
+  border-radius: 0 14% 18% 0;
+  font: bold italic 4cqw Georgia, serif;
+  color: #32253b;
+  box-shadow: 0 .5cqw 1cqw #2b120987;
+}
+
+.left h2 {
+  margin: 9% 13%;
+  font: italic 10cqw "Segoe Script", "Brush Script MT", cursive;
+}
+
+.left small, .right small {
+  position: absolute;
+  bottom: 7%;
+  font-size: max(12px, 3cqw);
+  opacity: .7;
+}
+
+.left small { left: 12%; }
+.right small { right: 12%; }
+
+.controls, .hint, .ending {
+  position: absolute;
+  color: #fff4dd;
+  text-shadow: 0 2px 5px #220d01;
+}
+
+.controls {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  bottom: .6dvh;
+  background: #301508de;
+  border-radius: 2rem;
+  font-size: clamp(13px, 1.65dvh, 17px);
+  padding: 0 .7rem;
+}
+
+.controls button {
+  cursor: pointer;
+  font: 26px/1 Georgia, serif;
+  width: 44px;
+  min-height: 36px;
+}
+
+.controls button:hover, .ending button:hover { color: #ffd184; }
+
+.hint { display: none; }
+
+.ending {
+  left: 54%;
+  width: 41%;
+  padding: 2.5vw;
+  font: italic clamp(16px, 2.25vw, 42px)/1.35 Georgia, serif;
+  background: #381908ba;
+  border-radius: 4px;
+}
+
+.ending a, .ending button {
+  display: block;
+  width: fit-content;
+  margin-top: 1.25em;
+  cursor: pointer;
+  font-size: .78em;
+  text-decoration: underline;
+  text-underline-offset: .25em;
+}
+
+.ending button { font-size: .65em; }
+
+.desk[data-single="true"] {
+  background-position: left center;
+}
+
+.desk[data-single="true"] .book {
+  width: min(86vw, 64dvh);
+  aspect-ratio: 826 / 908;
+  perspective: 200vw;
+}
+
+.desk[data-single="true"] .base,
+.desk[data-single="true"] .leaf { inset: 0; }
+
+.desk[data-single="true"] .front span {
+  left: auto;
+  right: -5%;
+  top: 85%;
+  font-size: 5cqw;
+}
+
+.desk[data-single="true"] .hint {
+  display: block;
+  top: calc(50% + min(47.3vw, 35.2dvh) + 1dvh);
+  width: 90%;
+  text-align: center;
+  font: italic 15px Georgia, serif;
+}
+
+.desk[data-single="true"]:has(.ending) .book {
+  width: min(78vw, 49dvh);
+  margin-bottom: 24dvh;
+}
+
+.desk[data-single="true"] .ending {
+  top: 67%;
+  left: 7%;
+  width: 86%;
+  text-align: center;
+  font-size: clamp(16px, 2.4dvh, 23px);
+}
+
+.desk[data-single="true"] .ending :is(button, a) {
+  margin: .6em auto 0;
+  font-size: 15px;
+}
+
+@media (max-height: 620px) and (orientation: landscape) {
+  .book { width: min(94vw, 141dvh); }
+  .controls { bottom: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .book, .leaf { transition: none !important; }
+}
+
+.coverControls {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.coverControls:focus-within {
+  width: auto;
+  height: auto;
+  clip-path: none;
+  bottom: 1rem;
+  background: #321809;
+  color: white;
+  padding: .5rem 1rem;
+}
+
+.coverControls button {
+  padding-inline: 1rem;
+}
+
+@media (max-height: 580px) and (orientation: portrait) {
+  .desk[data-single="true"] .ending {
+    top: 65%;
+    font-size: 14px;
+    padding: 4px;
+  }
+  .desk[data-single="true"] .ending :is(button, a) {
+    display: inline-block;
+    margin: 6px;
   }
 }
