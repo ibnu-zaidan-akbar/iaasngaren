@@ -159,12 +159,12 @@ export function Scrapbook() {
         {single ? (
           sheets.map(index => {
             const angle = turn && index === from ? progress * 90 : 0;
-            const rightEdge = index % 2 === 1;
+            // Undo the same rotation on back navigation. Parity only affects the printed fold.
             return (
               <div key={index} className={s.sheet} aria-hidden={index !== current}
                 style={{
-                  transformOrigin: rightEdge ? "right" : "left",
-                  transform: `perspective(200vw) rotateY(${rightEdge ? angle : -angle}deg)`,
+                  transformOrigin: "left",
+                  transform: `perspective(200vw) rotateY(${-angle}deg)`,
                   transitionDuration: timing,
                   "--shade": angle / 90,
                 } as CSSProperties}>
