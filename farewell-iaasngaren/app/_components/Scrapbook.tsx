@@ -2,6 +2,9 @@
 
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
 import { last, months, spread, step } from "./book";
+import { PageArt } from "./Decorations";
+import { PhotoViewer } from "./PhotoViewer";
+import { photos, type Photo } from "./photos";
 import s from "./Scrapbook.module.css";
 
 function Face({ page }: { page: number }) {
@@ -11,6 +14,7 @@ function Face({ page }: { page: number }) {
   return (
     <div className={page % 2 ? s.left : s.right}>
       {page % 2 === 1 && <h2>{months[Math.floor(page / 2)]}</h2>}
+      <PageArt page={page} />
       <small>{String(page).padStart(2, "0")}</small>
     </div>
   );
@@ -23,8 +27,9 @@ export function Scrapbook() {
   const [page, setPage] = useState(0);
   const [single, setSingle] = useState(false);
   const [turn, setTurn] = useState<Turn | null>(null);
+  const [selected, select] = useState<Photo | null>(null);
   const book = useRef<HTMLDivElement>(null);
-  const drag = useRef<{ x: number; id: number; width: number; direction: number } | null>(null);
+  const drag = useRef<{ x: number; id: number; width: number; direction: number; photo?: string } | null>(null);
 
   useEffect(() => {
     const query = matchMedia("(orientation: portrait)");
@@ -97,7 +102,7 @@ export function Scrapbook() {
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
-      if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      if (selected || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
       if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
         e.preventDefault();
         navigate(e.key === "ArrowRight" ? 1 : -1);
@@ -112,7 +117,8 @@ export function Scrapbook() {
     const rect = e.currentTarget.getBoundingClientRect();
     const direction = current === 0 ? 1 : current === last ? -1 :
       e.clientX < rect.left + rect.width / 2 ? -1 : 1;
-    drag.current = { x: e.clientX, id: e.pointerId, width: rect.width, direction };
+    const button = (e.target as Element).closest<HTMLButtonElement>("button[data-photo]");
+    drag.current = { photo: button?.dataset.photo, x: e.clientX, id: e.pointerId, width: rect.width, direction };
     e.currentTarget.setPointerCapture(e.pointerId);
   }
 
@@ -135,6 +141,10 @@ export function Scrapbook() {
       return;
     }
     const delta = d.x - e.clientX;
+    if (!turn && d.photo && Math.abs(delta) <= 15) {
+      select(photos.find(photo => photo.id === d.photo) ?? null);
+      return;
+    }
     if (!turn) return navigate(Math.abs(delta) > 15 ? Math.sign(delta) : d.direction);
     const commit = Math.abs(delta) > Math.min(55, d.width * 0.12);
     const target = commit ? 1 : 0;
@@ -155,6 +165,11 @@ export function Scrapbook() {
         transform: single ? `translateY(${-18 * closing}%) scale(${1 - .26 * closing})` : `translateX(${shift}%)`,
         transitionDuration: timing,
       }} onPointerDown={start} onPointerMove={move} onPointerUp={end}
+        onClick={e => {
+          if (e.detail || turn) return;
+          const id = (e.target as Element).closest<HTMLButtonElement>("button[data-photo]")?.dataset.photo;
+          if (id) select(photos.find(photo => photo.id === id) ?? null);
+        }}
         onPointerCancel={end} onLostPointerCapture={end}>
         {single ? (
           sheets.map(index => {
@@ -200,6 +215,7 @@ export function Scrapbook() {
           months[Math.floor((current - 1) / 2)] + " · " + current + (single ? "" : "–" + (current + 1))}</span>
         {current < last && <button onClick={() => navigate(1)} aria-label={current ? "Berikutnya" : "Buka buku"}>›</button>}
       </nav>
+      {selected && <PhotoViewer initial={selected} onClose={() => select(null)} />}
     </div>
   );
 }
