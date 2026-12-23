@@ -32,7 +32,7 @@ export function HangingPhoto({ photo }: { photo: Photo }) {
 }
 
 export function Stamp() {
-  return <div className={d.stamp} aria-hidden="true">IAAS<br />NGAREN
+  return <div data-stamp="" className={d.stamp} aria-hidden="true">IAAS<br />NGAREN
     <svg viewBox="0 0 40 28" fill="none" stroke="currentColor" strokeWidth="2">
       <path d="M0 6 C14 12 23 -1 39 5 M0 14 C14 20 23 7 39 13 M0 22 C14 28 23 15 39 21" />
     </svg>
@@ -44,7 +44,7 @@ export function TornPaper({ children }: { children: ReactNode }) {
 }
 
 export function Doodle({ camera = false }: { camera?: boolean }) {
-  return <svg aria-hidden="true" className={d.ink} viewBox="0 0 100 43" fill="none"
+  return <svg aria-hidden="true" data-ink="" className={d.ink} viewBox="0 0 100 43" fill="none"
     stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" strokeLinecap="round">
     {camera ? <>
       <path d="M20 13l14-1 3-7 14-1 5 6 12-1 2 27-49 3z M21 19l47-4 M26 12V9h5v3 M76 10l6-7m-3 12 10-3m-9 9 7 3"/>
@@ -62,11 +62,26 @@ const stops = [
 
 export function RouteMap({ village }: { village: boolean }) {
   const points = stops[village ? 1 : 0];
-  return <div className={village ? d.village : d.trip}>
+  const route = village ? "M89 17 Q80 20 77 39 T51 48 Q43 46 39 61 T22 75 L8 87" :
+    "M23 93 Q34 89 33 78 T67 65 L49 49 Q33 38 35 31 T42 6";
+  const mask = village ? "village-route" : "march-route";
+  return <div data-route="" className={village ? d.village : d.trip}>
     <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-      <path d={village ? "M89 17 Q80 20 77 39 T51 48 Q43 46 39 61 T22 75 L8 87" :
-        "M23 93 Q34 89 33 78 T67 65 L49 49 Q33 38 35 31 T42 6"} />
+      <defs>
+        <mask id={mask}>
+          <path d={route} fill="none" stroke="white" strokeWidth="5" pathLength="1" strokeDasharray="1" />
+        </mask>
+      </defs>
+      <path d={route} mask={"url(#" + mask + ")"} />
     </svg>
+    <i data-traveler="" className={d.traveler} aria-hidden="true" hidden>
+      <svg viewBox="0 0 36 28" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinejoin="round">
+        {village ? <path fill="#ae3126" fillRule="evenodd"
+          d="M18 26Q1 3 18 2Q35 3 18 26M15 10a3 3 0 1 0 6 0a3 3 0 1 0-6 0" /> :
+          <><circle cx="8" cy="20" r="5" /><circle cx="28" cy="20" r="5" />
+            <path d="M8 20L14 11H22L18 20H8L16 19L10 10H5M28 20L22 6H17M23 9H28" /></>}
+      </svg>
+    </i>
     {points.map(([label, x, y]) => <span key={label} style={{left: x + "%", top: y + "%"}}>
       <b>{label}</b>
     </span>)}

@@ -99,7 +99,7 @@
 .trip { inset:9% 6% 12% 46%; background-position: 41% center; }
 .village { inset:30% 8% 36% 13%; background-position:center 62%; }
 .trip svg,.village svg { display:block; width:100%; height:100%; }
-.trip path,.village path {
+.trip > svg > path,.village > svg > path {
   fill:none; stroke:#ac271e; stroke-width:1.15; stroke-dasharray:2 1.8;
   stroke-linecap:round; filter:drop-shadow(0 0 .3px #fff2cf);
 }
@@ -247,3 +247,14 @@
 .art[data-page="14"] .print:nth-child(even) { transform:rotate(3deg); }
 .art[data-page="14"] .tape,.portrait .tape { filter:sepia(.8) saturate(1.6); }
 .art[data-page="14"] .flowers { right:8%; top:38%; width:10%; }
+
+.traveler {
+  position: absolute;
+  width: 8cqw;
+  height: 6.2cqw;
+  transform: translate(-50%, -88%);
+  color: #202441;
+  filter: drop-shadow(0 0 .4cqw #fff7df) drop-shadow(0 0 .2cqw white);
+  pointer-events: none;
+  z-index: 1;
+}

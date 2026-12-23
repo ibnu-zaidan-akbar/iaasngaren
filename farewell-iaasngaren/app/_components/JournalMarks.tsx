@@ -33,7 +33,7 @@ const marks: Record<number, Mark[]> = {
 
 export function JournalMarks({ page }: { page: number }) {
   return <>
-    <svg viewBox="0 0 100 110" className={d.marks} aria-hidden="true"
+    <svg viewBox="0 0 100 110" data-ink="" className={d.marks} aria-hidden="true"
       fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
       {marks[page]?.map(([name, x, y, size, color]) =>
         <path key={x} d={sketches[name]} stroke={color} strokeWidth={1.35}

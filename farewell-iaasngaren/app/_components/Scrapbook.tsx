@@ -5,6 +5,7 @@ import { last, months, spread, step } from "./book";
 import { PageArt } from "./Decorations";
 import { PhotoViewer } from "./PhotoViewer";
 import { photos, type Photo } from "./photos";
+import { animateSpread } from "./animateSpread";
 import s from "./Scrapbook.module.css";
 
 function Face({ page }: { page: number }) {
@@ -23,11 +24,85 @@ function Face({ page }: { page: number }) {
 type Turn = { to: number; fraction: number; settling: boolean; ms?: number };
 const duration = 780;
 
+function useJournalSound() {
+  const [muted, setMuted] = useState(false);
+  const music = useRef<HTMLAudioElement | null>(null);
+  const paper = useRef<HTMLAudioElement | null>(null);
+
+  useEffect(() => {
+    function syncPreference() {
+      try {
+        const off = localStorage.getItem("ngaren-muted") === "yes";
+        setMuted(off);
+        if (off) {
+          if (music.current) music.current.muted = true;
+          music.current?.pause();
+          paper.current?.pause();
+        }
+      } catch { /* Storage may be disabled. */ }
+    }
+    const initial = requestAnimationFrame(syncPreference);
+    window.addEventListener("storage", syncPreference);
+    function visibility() {
+      const track = music.current;
+      if (document.hidden) {
+        track?.pause();
+        paper.current?.pause();
+      } else if (track && !track.muted) {
+        void track.play().catch(() => {});
+      }
+    }
+    document.addEventListener("visibilitychange", visibility);
+    return () => {
+      cancelAnimationFrame(initial);
+      window.removeEventListener("storage", syncPreference);
+      document.removeEventListener("visibilitychange", visibility);
+      music.current?.pause();
+      paper.current?.pause();
+    };
+  }, []);
+
+  function stop() {
+    music.current?.pause();
+    music.current = null;
+  }
+
+  function playMusic() {
+    const track = music.current ??= new Audio("/journal/music.wav");
+    track.loop = true;
+    track.volume = .24;
+    track.muted = false;
+    if (track.paused) void track.play().catch(() => {});
+  }
+
+  function flip(target: number) {
+    if (!target) stop();
+    if (muted || typeof Audio === "undefined") return;
+    if (target) playMusic();
+    const sound = paper.current ??= new Audio("/journal/turn.wav");
+    sound.currentTime = 0;
+    sound.volume = .46;
+    void sound.play().catch(() => {});
+  }
+
+  function toggle(open: boolean) {
+    if (!muted) {
+      if (music.current) music.current.muted = true;
+      music.current?.pause();
+      paper.current?.pause();
+    } else if (open) playMusic();
+    setMuted(!muted);
+    try { localStorage.setItem("ngaren-muted", muted ? "no" : "yes"); } catch {}
+  }
+  return { muted, toggle, flip, stop };
+}
+
 export function Scrapbook() {
   const [page, setPage] = useState(0);
   const [single, setSingle] = useState(false);
   const [turn, setTurn] = useState<Turn | null>(null);
   const [selected, select] = useState<Photo | null>(null);
+  const sound = useJournalSound();
   const book = useRef<HTMLDivElement>(null);
   const drag = useRef<{ x: number; id: number; width: number; direction: number; photo?: string } | null>(null);
 
@@ -64,10 +139,13 @@ export function Scrapbook() {
     void image.decode().catch(() => {});
   }, [current]);
 
+  useEffect(() => animateSpread(book.current), [page, single]);
+
   function navigate(direction: number) {
     if (turn || drag.current) return;
     const target = step(current, direction, single);
     if (target === current) return;
+    sound.flip(target);
     setTurn({ to: target, fraction: 0, settling: false });
   }
 
@@ -147,6 +225,7 @@ export function Scrapbook() {
     }
     if (!turn) return navigate(Math.abs(delta) > 15 ? Math.sign(delta) : d.direction);
     const commit = Math.abs(delta) > Math.min(55, d.width * 0.12);
+    if (commit) sound.flip(turn.to);
     const target = commit ? 1 : 0;
     const ms = Math.max(140, Math.abs(target - turn.fraction) * duration);
     setTurn({ ...turn, fraction: target, settling: true, ms });
@@ -204,10 +283,10 @@ export function Scrapbook() {
         )}
       </div>
       {from === 0 && <p className={s.hint} style={{ opacity: coverAmount(0), transitionDuration: timing }}>↻ &nbsp; Putar layar untuk menikmati dua halaman sekaligus.</p>}
-      {to === last && <aside className={s.ending} inert={!!turn} style={{ opacity: closing, transitionDuration: timing }}>
+      {to === last && <aside className={s.ending} inert={!!turn} style={{ opacity: closing, translate: "0 " + ((1 - closing) * 12) + "%", transitionDuration: timing }}>
         <p>Perjalanannya selesai.<br />Ceritanya masih bisa kamu tulis.</p>
-        <a href="/kesan-pesan">Tulis kesan dan pesan →</a>
-        <button onClick={() => setPage(0)}>Baca ulang</button>
+        <a href="/kesan-pesan" onClick={sound.stop}>Tulis kesan dan pesan →</a>
+        <button onClick={() => { sound.stop(); setPage(0); }}>Baca ulang</button>
       </aside>}
       <nav className={current === 0 ? s.coverControls : s.controls} aria-label="Navigasi buku">
         {current > 0 && <button onClick={() => navigate(-1)} aria-label="Sebelumnya">‹</button>}
@@ -215,6 +294,15 @@ export function Scrapbook() {
           months[Math.floor((current - 1) / 2)] + " · " + current + (single ? "" : "–" + (current + 1))}</span>
         {current < last && <button onClick={() => navigate(1)} aria-label={current ? "Berikutnya" : "Buka buku"}>›</button>}
       </nav>
+      <button type="button" className={s.sound} aria-pressed={!sound.muted}
+        aria-label="Suara buku" title={sound.muted ? "Aktifkan suara" : "Bisukan suara"}
+        onClick={() => sound.toggle(next !== 0)}>
+        <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"
+          fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M3 9H7L12 5V19L7 15H3Z" />
+          <path d={sound.muted ? "M16 10L21 15M21 10L16 15" : "M16 9Q19 12 16 15M19 6Q25 12 19 18"} />
+        </svg>
+      </button>
       {selected && <PhotoViewer initial={selected} onClose={() => select(null)} />}
     </div>
   );
