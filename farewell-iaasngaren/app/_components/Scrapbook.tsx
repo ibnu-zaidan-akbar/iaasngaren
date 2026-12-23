@@ -117,6 +117,7 @@ export function Scrapbook() {
   const left = current === 0 ? -1 : current;
   const right = current === last ? -1 : current === 0 ? 0 : current + 1;
   const front = single || from === 0 ? from : from + 1;
+  const hingeRight = single && front % 2 === 1;
 
   return (
     <div className={s.desk} data-single={single}>
@@ -135,7 +136,8 @@ export function Scrapbook() {
         )}
         {turn && (
           <div className={s.leaf} aria-hidden="true" style={{
-            transform: "rotateY(" + (-progress * (single ? 94 : 180)) + "deg)",
+            transformOrigin: hingeRight ? "right" : "left",
+            transform: "rotateY(" + (progress * (hingeRight ? 94 : single ? -94 : -180)) + "deg)",
             transitionDuration: turn.settling ? duration + "ms" : "0ms",
           }}>
             <div className={s.recto}><Face page={front} /></div>

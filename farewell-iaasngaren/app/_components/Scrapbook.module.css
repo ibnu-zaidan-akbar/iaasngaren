@@ -149,6 +149,26 @@
 .desk[data-single="true"] .base,
 .desk[data-single="true"] .leaf { inset: 0; }
 
+/* Show a sliver of the facing page, keeping the crease on the binding edge. */
+.desk[data-single="true"] .left { --spine: 100%; }
+.desk[data-single="true"] .right { --spine: 0%; }
+
+.desk[data-single="true"] :is(.left, .right)::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  left: var(--spine);
+  transform: translateX(-50%);
+  width: 12%;
+  pointer-events: none;
+  background-image:
+    linear-gradient(to right, transparent, #68321635 42%, #48241199 50%, #68321635 58%, transparent),
+    url("/journal/album.webp");
+  background-position: center;
+  background-size: 100% 100%, auto 100%;
+  background-repeat: no-repeat;
+}
+
 .desk[data-single="true"] .front span {
   left: auto;
   right: -5%;
