@@ -1,0 +1,98 @@
+import type { ReactNode } from "react";
+import { pages, type Photo } from "./photos";
+import d from "./Decorations.module.css";
+
+export function WashiTape() {
+  return <i className={d.tape} aria-hidden="true" />;
+}
+
+export function Polaroid({ photo, tape = true }: { photo: Photo; tape?: boolean }) {
+  return (
+    <button type="button" className={d.print} data-photo={photo.id}
+      aria-label={"Perbesar foto " + photo.caption} aria-haspopup="dialog">
+      <span style={{ backgroundImage: "url(" + photo.src + ")" }} />
+      {tape && <WashiTape />}
+    </button>
+  );
+}
+
+export function FilmStrip({ photos }: { photos: Photo[] }) {
+  return <div className={d.film}>
+    {photos.map(photo => <Polaroid key={photo.id} photo={photo} tape={false} />)}
+    <WashiTape />
+  </div>;
+}
+
+export function HangingPhoto({ photo }: { photo: Photo }) {
+  return <div className={d.hanging}>
+    <Polaroid photo={photo} tape={false} />
+    <i aria-hidden="true" />
+  </div>;
+}
+
+export function Stamp() {
+  return <div className={d.stamp} aria-hidden="true">IAAS<br />NGAREN</div>;
+}
+
+export function TornPaper({ children }: { children: ReactNode }) {
+  return <div className={d.paper}>{children}</div>;
+}
+
+export function Doodle({ camera = false }: { camera?: boolean }) {
+  return <svg aria-hidden="true" className={d.ink} viewBox="0 0 100 43" fill="none"
+    stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" strokeLinecap="round">
+    {camera ? <>
+      <path d="M20 13l14-1 3-7 14-1 5 6 12-1 2 27-49 3z M21 19l47-4 M26 12V9h5v3 M76 10l6-7m-3 12 10-3m-9 9 7 3"/>
+      <circle cx="46" cy="24" r="11" fill="#fae6cc"/><circle cx="46" cy="24" r="7"/>
+    </> : <path d="M2 35L23 15l9 8L53 3l18 20 8-6 19 18M18 36L53 3 41 23l11-8 7 7-6-19M9 35l15-15m6 16 9-9m26-3 9 10M77 23l9 9"/>}
+  </svg>;
+}
+
+const stops = [
+  [["Unpad", 23, 93], ["Cileunyi", 33, 78], ["Bandung", 67, 65],
+    ["Soreang", 49, 49], ["Ciwidey", 35, 31], ["Cipelah", 42, 6]],
+  [["Rumah Umi Lilis", 89, 17], ["Kantor Kepala Desa", 77, 39],
+    ["Rumah Pak Sukmana", 51, 48], ["Rumah Pak Syarif", 22, 75], ["View Curug Cipelah", 8, 87]],
+] as const;
+
+export function RouteMap({ village }: { village: boolean }) {
+  const points = stops[village ? 1 : 0];
+  return <div className={village ? d.village : d.trip}>
+    <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+      <path d={village ? "M89 17 Q80 20 77 39 T51 48 Q43 46 39 61 T22 75 L8 87" :
+        "M23 93 Q34 89 33 78 T67 65 L49 49 Q33 38 35 31 T42 6"} />
+    </svg>
+    {points.map(([label, x, y]) => <span key={label} style={{left: x + "%", top: y + "%"}}>
+      <b>{label}</b>
+    </span>)}
+    {village && <em>3,7 km</em>}
+  </div>;
+}
+
+// Component samples. Layouts can later be art-directed independently of the media.
+export function PageArt({ page }: { page: number }) {
+  const items = pages[page - 1];
+  const prints = items.map(photo => <Polaroid key={photo.id} photo={photo} />);
+  const odd = page % 2 === 1;
+  return (
+    <div className={d.art} data-page={page}>
+      {odd ? <Doodle camera={page === 5} /> : <Stamp />}
+      {page === 1 ? <>
+        <RouteMap village={false} />
+        <div className={d.roadside}>{prints}</div>
+      </> : page === 9 ? <>
+        <RouteMap village />
+        <div className={d.pairs}>{prints}</div>
+      </> : page === 5 ? <div className={d.strips}>
+        <FilmStrip photos={items.slice(0, 3)} /><FilmStrip photos={items.slice(3)} />
+      </div> : page === 8 ? <div className={d.lines}>
+        {[0, 3].map(start => <div key={start}>{items.slice(start, start + 3).map(photo =>
+          <HangingPhoto key={photo.id} photo={photo} />)}</div>)}
+      </div> : items.length === 6 ? <TornPaper>{prints}</TornPaper> :
+        <div className={items.length === 5 ? d.collage : items.length === 3 ? d.panorama : d.postcards}>
+          {prints}
+        </div>}
+      {!odd && <Doodle camera />}
+    </div>
+  );
+}

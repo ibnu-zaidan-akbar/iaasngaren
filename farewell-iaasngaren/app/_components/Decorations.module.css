@@ -1,0 +1,118 @@
+.art {
+  position: absolute;
+  inset: 0;
+  color: #222c49;
+  pointer-events: none;
+}
+.print {
+  pointer-events: auto;
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  padding: 1.15cqw 1.15cqw 2.4cqw;
+  background: linear-gradient(120deg,#fffdf6,#ece1d4);
+  box-shadow: .25cqw .6cqw .95cqw #431e0d5e;
+  cursor: zoom-in;
+  transform: rotate(-3deg);
+  transition: transform .2s;
+}
+.print span { display:block; width:100%; height:100%; background: #d1bc99 center / cover; }
+.print:nth-child(even) { transform:rotate(3deg); }
+.print:focus-visible { outline: 3px solid #af3023; z-index: 2; }
+@media (hover:hover) and (prefers-reduced-motion:no-preference) {
+  .print:hover { z-index: 2; transform:translateY(-1cqw) rotate(0) scale(1.035); }
+}
+.tape {
+  position:absolute; top:-1.6cqw; left:31%; width:38%; height:3.9cqw;
+  transform:rotate(-5deg);
+  background: repeating-linear-gradient(90deg,#b1302c88 0 1cqw,transparent 1cqw 2cqw),
+    repeating-linear-gradient(#b1302c88 0 1cqw,transparent 1cqw 2cqw),#f9e6d3e6;
+  box-shadow:0 .2cqw .4cqw #51220929;
+}
+.print:nth-child(even) .tape { transform:rotate(5deg); filter:hue-rotate(27deg); }
+.stamp {
+  position:absolute; right:11%; top:5%; width:15cqw; height:15cqw;
+  display:grid; place-content:center; transform:rotate(-10deg);
+  text-align:center; font:bold 2.6cqw/1.05 Georgia,serif; color:#882819;
+  border:.75cqw double; border-radius:50%; opacity:.82;
+}
+.stamp::after { content:"≋"; position:absolute; font:9cqw Georgia; left:91%; top:14%; }
+.ink { position:absolute; width:22%; right:11%; top:11%; }
+.art[data-page="1"] .ink { left:13%; top:79%; }
+.stamp ~ .ink { width:16%; left:8%; top:87%; }
+.collage,.panorama,.postcards,.paper,.strips,.lines,.roadside,.pairs {
+  position:absolute; inset:23% 10% 13%; display:grid; gap:3cqw;
+  grid-template-columns: repeat(2,minmax(0,1fr)); grid-auto-rows: minmax(0,1fr);
+}
+.panorama,.postcards { grid-template-rows: 55% 1fr; }
+.postcards { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.panorama .print:first-child,.postcards .print:first-child { grid-column:1/-1; }
+.collage { gap:5cqw; }
+.collage .print:last-child { position:absolute; width:47%; height:49%; left:26%; top:26%; transform:rotate(7deg); }
+.collage .print:focus-visible { z-index:3; }
+.paper { inset:21% 14% 13%; padding:3cqw; isolation:isolate; }
+.paper::before,.trip,.village {
+  clip-path: polygon(0 2%,19% 0,24% 1%,58% 0,65% 1.5%,98% 0,100% 19%,99% 25%,100% 72%,99% 99%,70% 98%,56% 100%,36% 98%,1% 100%,0 67%,1% 53%);
+}
+.paper::before {
+  content:""; position:absolute; inset:-2%; z-index:-1;
+  background:repeating-linear-gradient(90deg,#57492a20 0 1px,transparent 1px 3cqw),
+    repeating-linear-gradient(#57492a20 0 1px,transparent 1px 3cqw),#b6b89077;
+}
+.paper .print { transform:none; padding:.85cqw; }
+.art[data-page="14"] .paper::before { background:#b8824566; }
+.strips { inset:24% 14% 12%; gap:6cqw; }
+.film { display:grid; grid-template-rows:repeat(3,1fr); gap:1.25cqw; position:relative;
+  background:repeating-linear-gradient(#181413 0 2cqw,#f4dbb8 2cqw 3.5cqw);
+  border:.65cqw solid #191411; padding:0 1.65cqw; transform:rotate(-7deg); box-shadow:0 .6cqw 1cqw #28140366; }
+.film + .film { transform:rotate(6deg); }
+.film .print { transform:none; background:#181413; box-shadow:0 1.3cqw #181413; padding:.8cqw 1.2cqw; }
+.lines { grid-template-columns:1fr; gap:9cqw; }
+.lines > div { display:flex; gap:2cqw; border-top:.6cqw solid #926741; }
+.hanging { position:relative; flex:1; height:89%; transform:rotate(6deg); }
+.hanging:nth-child(2) { transform:translateY(2cqw); }
+.hanging:last-child { transform:rotate(-5deg); }
+.hanging i { position:absolute; top:-3.5cqw; left:45%; width:2cqw; height:8cqw;
+  background:linear-gradient(90deg,#ad672a,#ffdb94,#985221); box-shadow:.5cqw .5cqw .6cqw #49220d66; }
+.roadside { inset:27% 58% 25% 10%; grid-template-columns:1fr; }
+.pairs { inset:10% 9% 10%; grid-template-columns:repeat(4,1fr); grid-template-rows:22% 24%; align-content:space-between; }
+.pairs .print:first-child { grid-column:3; }
+.pairs .print:nth-child(n+3) { grid-column:span 2; }
+.art[data-page="9"] .ink { display:none; }
+.trip,.village {
+  position:absolute;
+  background:radial-gradient(ellipse at 20% 15%,#99ad85,transparent 48%),
+    radial-gradient(ellipse at 80% 90%,#abbb8d,transparent 65%),
+    repeating-linear-gradient(120deg,#94794b25 0 1px,transparent 1px 6cqw),#efdfbc;
+}
+.trip { inset:9% 6% 10% 46%; }
+.village { inset:31% 7% 33%; }
+.trip svg,.village svg { width:100%; height:100%; }
+.trip path,.village path { stroke:#a72418; stroke-width:1.5; stroke-dasharray:3 1.5; fill:none; }
+.trip span,.village span { position:absolute; width:1.5cqw; height:1.5cqw; border-radius:50%; background:#952413; }
+.trip b,.village b { position:absolute; left:2cqw; top:-2cqw; font:italic bold 2.55cqw Georgia; white-space:nowrap; }
+.village b { white-space:normal; width:19cqw; top:-5.5cqw; }
+.village span:first-of-type b { left:-14cqw; top:-4.6cqw; }
+.village span:nth-of-type(2) b { left:-2cqw; top:2cqw; }
+.village span:last-of-type b { top:0; width:29cqw; }
+.village em { position:absolute; right:8%; bottom:12%; background:#faf0d6; padding:1cqw 2cqw; font-size:3cqw; transform:rotate(-5deg); }
+
+.viewer {
+  position:fixed; inset:0; margin:auto; padding:0; border:0;
+  width:min(89vw,72dvh,660px); max-height:96dvh; overflow:auto;
+  color:#262442; background:#fff7e8; box-shadow:0 16px 48px #1d0a046e;
+}
+.viewer::backdrop { background:#1e100ce6; }
+.viewer figure { margin:0; padding:2%; touch-action:pan-y pinch-zoom; }
+.viewer figure > div { aspect-ratio:1; background:center / contain no-repeat; }
+.viewer figcaption { text-align:center; padding:12px 0 6px; font:italic 18px Georgia,serif; }
+.viewer small { display:block; margin-top:6px; font:14px Georgia,serif; }
+.viewer button {
+  position:absolute; top:42%; border-radius:50%; width:44px; height:44px;
+  color:white; background:#241610cb; font:30px/1 Georgia; cursor:pointer;
+}
+.viewer button:first-of-type { right:4%; top:4%; }
+.viewer button:nth-of-type(2) { left:4%; }
+.viewer button:last-child { right:4%; }
