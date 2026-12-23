@@ -73,18 +73,23 @@
 }
 
 .left h2 {
-  margin: 9% 13%;
-  font: italic 10cqw "Segoe Script", "Brush Script MT", cursive;
+  position: absolute;
+  left: 14%;
+  top: 8%;
+  margin: 0;
+  font: italic 8.5cqw/1.25 "Segoe Script", "Brush Script MT", cursive;
 }
 
 .left small, .right small {
   position: absolute;
   bottom: 7%;
-  font-size: max(12px, 3cqw);
+  font-size: clamp(9px, 3cqw, 22px);
   opacity: .7;
 }
 
-.left small { left: 12%; }
+.left[data-page="1"] h2 { font-size: 7.6cqw; }
+.left[data-page="13"] h2 { font-size: 7.9cqw; }
+.left small { left: 14%; }
 .right small { right: 12%; }
 
 .controls, .hint, .ending {

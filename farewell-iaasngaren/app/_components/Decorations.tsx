@@ -31,7 +31,11 @@ export function HangingPhoto({ photo }: { photo: Photo }) {
 }
 
 export function Stamp() {
-  return <div className={d.stamp} aria-hidden="true">IAAS<br />NGAREN</div>;
+  return <div className={d.stamp} aria-hidden="true">IAAS<br />NGAREN
+    <svg viewBox="0 0 40 28" fill="none" stroke="currentColor" strokeWidth="2">
+      <path d="M0 6 C14 12 23 -1 39 5 M0 14 C14 20 23 7 39 13 M0 22 C14 28 23 15 39 21" />
+    </svg>
+  </div>;
 }
 
 export function TornPaper({ children }: { children: ReactNode }) {
@@ -75,7 +79,7 @@ export function PageArt({ page }: { page: number }) {
   const prints = items.map(photo => <Polaroid key={photo.id} photo={photo} />);
   const odd = page % 2 === 1;
   return (
-    <div className={d.art} data-page={page}>
+    <div className={d.art} data-page={page} data-side={odd ? "left" : "right"}>
       {odd ? <Doodle camera={page === 5} /> : <Stamp />}
       {page === 1 ? <>
         <RouteMap village={false} />

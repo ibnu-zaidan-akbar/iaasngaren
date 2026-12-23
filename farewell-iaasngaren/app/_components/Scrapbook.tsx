@@ -12,7 +12,7 @@ function Face({ page }: { page: number }) {
   if (page === 0) return <div className={s.front}><span>Buka buku ↗</span></div>;
   if (page === last) return <div className={s.back} />;
   return (
-    <div className={page % 2 ? s.left : s.right}>
+    <div className={page % 2 ? s.left : s.right} data-page={page}>
       {page % 2 === 1 && <h2>{months[Math.floor(page / 2)]}</h2>}
       <PageArt page={page} />
       <small>{String(page).padStart(2, "0")}</small>

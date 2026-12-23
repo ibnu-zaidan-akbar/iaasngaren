@@ -33,17 +33,17 @@
 }
 .print:nth-child(even) .tape { transform:rotate(5deg); filter:hue-rotate(27deg); }
 .stamp {
-  position:absolute; right:11%; top:5%; width:15cqw; height:15cqw;
+  position:absolute; right:18%; top:6.5%; width:14cqw; height:14cqw;
   display:grid; place-content:center; transform:rotate(-10deg);
   text-align:center; font:bold 2.6cqw/1.05 Georgia,serif; color:#882819;
   border:.75cqw double; border-radius:50%; opacity:.82;
 }
-.stamp::after { content:"≋"; position:absolute; font:9cqw Georgia; left:91%; top:14%; }
-.ink { position:absolute; width:22%; right:11%; top:11%; }
-.art[data-page="1"] .ink { left:13%; top:79%; }
+.stamp svg { position:absolute; left:96%; top:30%; width:7cqw; height:5cqw; }
+.ink { position:absolute; width:18%; right:10%; top:11%; }
+.art[data-page="1"] .ink { left:17%; top:79%; }
 .stamp ~ .ink { width:16%; left:8%; top:87%; }
 .collage,.panorama,.postcards,.paper,.strips,.lines,.roadside,.pairs {
-  position:absolute; inset:23% 10% 13%; display:grid; gap:3cqw;
+  position:absolute; inset:24% 12% 15%; display:grid; gap:3cqw;
   grid-template-columns: repeat(2,minmax(0,1fr)); grid-auto-rows: minmax(0,1fr);
 }
 .panorama,.postcards { grid-template-rows: 55% 1fr; }
@@ -52,7 +52,7 @@
 .collage { gap:5cqw; }
 .collage .print:last-child { position:absolute; width:47%; height:49%; left:26%; top:26%; transform:rotate(7deg); }
 .collage .print:focus-visible { z-index:3; }
-.paper { inset:21% 14% 13%; padding:3cqw; isolation:isolate; }
+.paper { inset:24% 15% 15%; padding:3cqw; isolation:isolate; }
 .paper::before,.trip,.village {
   clip-path: polygon(0 2%,19% 0,24% 1%,58% 0,65% 1.5%,98% 0,100% 19%,99% 25%,100% 72%,99% 99%,70% 98%,56% 100%,36% 98%,1% 100%,0 67%,1% 53%);
 }
@@ -63,7 +63,7 @@
 }
 .paper .print { transform:none; padding:.85cqw; }
 .art[data-page="14"] .paper::before { background:#b8824566; }
-.strips { inset:24% 14% 12%; gap:6cqw; }
+.strips { inset:26% 15% 16% 18%; gap:7cqw; }
 .film { display:grid; grid-template-rows:repeat(3,1fr); gap:1.25cqw; position:relative;
   background:repeating-linear-gradient(#181413 0 2cqw,#f4dbb8 2cqw 3.5cqw);
   border:.65cqw solid #191411; padding:0 1.65cqw; transform:rotate(-7deg); box-shadow:0 .6cqw 1cqw #28140366; }
@@ -76,28 +76,61 @@
 .hanging:last-child { transform:rotate(-5deg); }
 .hanging i { position:absolute; top:-3.5cqw; left:45%; width:2cqw; height:8cqw;
   background:linear-gradient(90deg,#ad672a,#ffdb94,#985221); box-shadow:.5cqw .5cqw .6cqw #49220d66; }
-.roadside { inset:27% 58% 25% 10%; grid-template-columns:1fr; }
-.pairs { inset:10% 9% 10%; grid-template-columns:repeat(4,1fr); grid-template-rows:22% 24%; align-content:space-between; }
+.roadside { inset:26% 58% 26% 14%; grid-template-columns:1fr; }
+.pairs { inset:11% 8% 15% 14%; grid-template-columns:repeat(4,1fr); grid-template-rows:22% 24%; align-content:space-between; }
 .pairs .print:first-child { grid-column:3; }
 .pairs .print:nth-child(n+3) { grid-column:span 2; }
 .art[data-page="9"] .ink { display:none; }
+.art[data-side="left"] :is(.postcards, .panorama, .collage) { left:14%; right:9%; }
+.art[data-page="13"] .ink { width:14%; right:9%; }
+.art[data-page="9"]::before {
+  content:"Desa Cipelah";
+  position:absolute; left:15%; top:20%;
+  font:italic 3.8cqw Georgia,serif;
+  border-bottom:.35cqw solid #9b3026;
+  transform:rotate(-5deg);
+}
 .trip,.village {
   position:absolute;
-  background:radial-gradient(ellipse at 20% 15%,#99ad85,transparent 48%),
-    radial-gradient(ellipse at 80% 90%,#abbb8d,transparent 65%),
-    repeating-linear-gradient(120deg,#94794b25 0 1px,transparent 1px 6cqw),#efdfbc;
+  background: linear-gradient(#fff5da24,#fff5da24), url("/journal/terrain.webp") center / cover;
+  box-shadow:inset 0 0 2cqw #71421860;
 }
-.trip { inset:9% 6% 10% 46%; }
-.village { inset:31% 7% 33%; }
-.trip svg,.village svg { width:100%; height:100%; }
-.trip path,.village path { stroke:#a72418; stroke-width:1.5; stroke-dasharray:3 1.5; fill:none; }
-.trip span,.village span { position:absolute; width:1.5cqw; height:1.5cqw; border-radius:50%; background:#952413; }
-.trip b,.village b { position:absolute; left:2cqw; top:-2cqw; font:italic bold 2.55cqw Georgia; white-space:nowrap; }
-.village b { white-space:normal; width:19cqw; top:-5.5cqw; }
-.village span:first-of-type b { left:-14cqw; top:-4.6cqw; }
-.village span:nth-of-type(2) b { left:-2cqw; top:2cqw; }
+.trip { inset:9% 6% 12% 46%; background-position: 41% center; }
+.village { inset:30% 8% 36% 13%; background-position:center 62%; }
+.trip svg,.village svg { display:block; width:100%; height:100%; }
+.trip path,.village path {
+  fill:none; stroke:#ac271e; stroke-width:1.15; stroke-dasharray:2 1.8;
+  stroke-linecap:round; filter:drop-shadow(0 0 .3px #fff2cf);
+}
+.trip span,.village span {
+  position:absolute;
+  width:1.6cqw; height:1.6cqw;
+  transform:translate(-50%,-50%);
+  border-radius:50%; background:#fff4de; border:.38cqw solid #502817;
+}
+.trip span:last-of-type,.village span:last-of-type {
+  background:#a72119; border-color:#a72119;
+  box-shadow:0 0 0 .24cqw #ffedcc;
+}
+.trip b,.village b {
+  position:absolute; left:1.7cqw; top:-1.2cqw;
+  font:italic bold 2.8cqw/1.04 Georgia,serif;
+  color:#231f27; white-space:nowrap;
+  text-shadow:0 0 .5cqw #fff9de,0 0 .8cqw #fff9de;
+  -webkit-text-stroke:.46cqw #fff4d8;
+  paint-order:stroke fill;
+}
+.trip span:nth-of-type(3) b { left:auto; right:2cqw; top:-3cqw; }
+.village b { white-space:normal; width:16cqw; top:-6.5cqw; text-align:center; }
+.village span:first-of-type b { left:-17cqw; top:-4cqw; }
+.village span:nth-of-type(2) b { left:-2cqw; top:1.8cqw; width:18cqw; }
+.village span:nth-of-type(3) b { left:-13cqw; width:18cqw; }
+.village span:nth-of-type(4) b { left:-11cqw; }
 .village span:last-of-type b { top:0; width:29cqw; }
-.village em { position:absolute; right:8%; bottom:12%; background:#faf0d6; padding:1cqw 2cqw; font-size:3cqw; transform:rotate(-5deg); }
+.village em {
+  position:absolute; right:6%; bottom:10%; background:#faf0d6; padding:1cqw 2cqw;
+  font-size:3cqw; transform:rotate(-5deg); box-shadow:.2cqw .4cqw .6cqw #42190055;
+}
 
 .viewer {
   position:fixed; inset:0; margin:auto; padding:0; border:0;
