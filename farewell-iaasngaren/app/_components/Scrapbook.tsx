@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type PointerEvent } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
 import { last, months, spread, step } from "./book";
 import s from "./Scrapbook.module.css";
 
@@ -16,13 +16,14 @@ function Face({ page }: { page: number }) {
   );
 }
 
-type Turn = { to: number; fraction: number; settling: boolean };
+type Turn = { to: number; fraction: number; settling: boolean; ms?: number };
 const duration = 780;
 
 export function Scrapbook() {
   const [page, setPage] = useState(0);
   const [single, setSingle] = useState(false);
   const [turn, setTurn] = useState<Turn | null>(null);
+  const book = useRef<HTMLDivElement>(null);
   const drag = useRef<{ x: number; id: number; width: number; direction: number } | null>(null);
 
   useEffect(() => {
@@ -44,7 +45,19 @@ export function Scrapbook() {
   const to = Math.max(current, next);
   const fraction = turn?.fraction ?? 0;
   const progress = forward ? fraction : 1 - fraction;
-  const closing = current === last && !turn;
+  const coverAmount = (cover: number) =>
+    (current === cover ? 1 - fraction : 0) + (next === cover ? fraction : 0);
+  const closing = coverAmount(last);
+  const timing = turn?.settling ? (turn.ms ?? duration) + "ms" : "0ms";
+
+  useEffect(() => {
+    // Warm the next surface while the reader is still on the previous one.
+    const src = current === 0 ? "album" : current >= last - 2 ? "back" : null;
+    if (!src) return;
+    const image = new Image();
+    image.src = "/journal/" + src + ".webp";
+    void image.decode().catch(() => {});
+  }, [current]);
 
   function navigate(direction: number) {
     if (turn || drag.current) return;
@@ -64,11 +77,22 @@ export function Scrapbook() {
       });
       return () => cancelAnimationFrame(frame);
     }
-    const timer = setTimeout(() => {
-      if (turn.fraction === 1) setPage(turn.to);
-      setTurn(null);
-    }, matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : duration);
-    return () => clearTimeout(timer);
+    // Wait for actual transitions, including any interrupted drag. No delay
+    // is needed if reduced motion is active or the sheet is already in place.
+    let active = true;
+    const frame = requestAnimationFrame(() => {
+      const animations = book.current?.getAnimations({ subtree: true })
+        .filter(a => "transitionProperty" in a && a.transitionProperty === "transform") ?? [];
+      Promise.allSettled(animations.map(a => a.finished)).then(() => {
+        if (!active) return;
+        if (turn.fraction === 1) setPage(turn.to);
+        setTurn(null);
+      });
+    });
+    return () => {
+      active = false;
+      cancelAnimationFrame(frame);
+    };
   }, [turn]);
 
   useEffect(() => {
@@ -106,47 +130,66 @@ export function Scrapbook() {
     const d = drag.current;
     if (!d || d.id !== e.pointerId) return;
     drag.current = null;
-    if (e.type !== "pointerup") return setTurn(null);
+    if (e.type !== "pointerup") {
+      if (turn) setTurn({ ...turn, fraction: 0, settling: true, ms: 240 });
+      return;
+    }
     const delta = d.x - e.clientX;
     if (!turn) return navigate(Math.abs(delta) > 15 ? Math.sign(delta) : d.direction);
     const commit = Math.abs(delta) > Math.min(55, d.width * 0.12);
-    setTurn({ ...turn, fraction: commit ? 1 : 0, settling: true });
+    const target = commit ? 1 : 0;
+    const ms = Math.max(140, Math.abs(target - turn.fraction) * duration);
+    setTurn({ ...turn, fraction: target, settling: true, ms });
   }
 
-  const shift = single ? 0 : -25 * ((current === 0 ? 1 - fraction : 0) + (next === 0 ? fraction : 0));
+  const shift = -25 * coverAmount(0);
   const left = current === 0 ? -1 : current;
   const right = current === last ? -1 : current === 0 ? 0 : current + 1;
-  const front = single || from === 0 ? from : from + 1;
-  const hingeRight = single && front % 2 === 1;
+  const front = from === 0 ? from : from + 1;
+  // Keep the same keyed face mounted before, during and after a turn.
+  const sheets = turn ? [to, from] : [current];
 
   return (
     <div className={s.desk} data-single={single}>
-      <div className={s.book} style={{
-        transform: "translateX(" + shift + "%)",
-        transitionDuration: turn?.settling ? duration + "ms" : "0ms",
+      <div ref={book} className={s.book} style={{
+        transform: single ? `translateY(${-18 * closing}%) scale(${1 - .26 * closing})` : `translateX(${shift}%)`,
+        transitionDuration: timing,
       }} onPointerDown={start} onPointerMove={move} onPointerUp={end}
         onPointerCancel={end} onLostPointerCapture={end}>
         {single ? (
-          <div className={s.base}><Face page={turn ? to : current} /></div>
+          sheets.map(index => {
+            const angle = turn && index === from ? progress * 90 : 0;
+            const rightEdge = index % 2 === 1;
+            return (
+              <div key={index} className={s.sheet} aria-hidden={index !== current}
+                style={{
+                  transformOrigin: rightEdge ? "right" : "left",
+                  transform: `perspective(200vw) rotateY(${rightEdge ? angle : -angle}deg)`,
+                  transitionDuration: timing,
+                  "--shade": angle / 90,
+                } as CSSProperties}>
+                <Face page={index} />
+              </div>
+            );
+          })
         ) : (
           <>
             <div className={s.base}><Face page={turn ? (from || -1) : left} /></div>
             <div className={s.baseRight}><Face page={turn ? (to === last ? -1 : to + 1) : right} /></div>
           </>
         )}
-        {turn && (
+        {!single && turn && (
           <div className={s.leaf} aria-hidden="true" style={{
-            transformOrigin: hingeRight ? "right" : "left",
-            transform: "rotateY(" + (progress * (hingeRight ? 94 : single ? -94 : -180)) + "deg)",
-            transitionDuration: turn.settling ? duration + "ms" : "0ms",
+            transform: "rotateY(" + (-180 * progress) + "deg)",
+            transitionDuration: timing,
           }}>
             <div className={s.recto}><Face page={front} /></div>
-            {!single && <div className={s.verso}><Face page={to} /></div>}
+            <div className={s.verso}><Face page={to} /></div>
           </div>
         )}
       </div>
-      {current === 0 && !turn && <p className={s.hint}>↻ &nbsp; Putar layar untuk menikmati dua halaman sekaligus.</p>}
-      {closing && <aside className={s.ending}>
+      {from === 0 && <p className={s.hint} style={{ opacity: coverAmount(0), transitionDuration: timing }}>↻ &nbsp; Putar layar untuk menikmati dua halaman sekaligus.</p>}
+      {to === last && <aside className={s.ending} inert={!!turn} style={{ opacity: closing, transitionDuration: timing }}>
         <p>Perjalanannya selesai.<br />Ceritanya masih bisa kamu tulis.</p>
         <a href="/kesan-pesan">Tulis kesan dan pesan →</a>
         <button onClick={() => setPage(0)}>Baca ulang</button>
