@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { pages, type Photo } from "./photos";
+import { JournalMarks } from "./JournalMarks";
 import d from "./Decorations.module.css";
 
 export function WashiTape() {
@@ -73,30 +74,63 @@ export function RouteMap({ village }: { village: boolean }) {
   </div>;
 }
 
-// Component samples. Layouts can later be art-directed independently of the media.
-export function PageArt({ page }: { page: number }) {
+// Page numbers match the photo inventory and the printed folios.
+function Arrangement({ page }: { page: number }) {
   const items = pages[page - 1];
-  const prints = items.map(photo => <Polaroid key={photo.id} photo={photo} />);
+  const prints = items.map(photo => <Polaroid key={photo.id} photo={photo} tape={page !== 4} />);
+  switch (page) {
+    case 1:
+      return <>
+        <RouteMap village={false} />
+        <div className={d.roadside}>{prints}</div>
+        <Doodle />
+      </>;
+    case 2:
+      return <div className={d.collage}>{prints}</div>;
+    case 3:
+      return <><Doodle /><div className={d.panorama}>{prints}</div></>;
+    case 4:
+    case 14:
+      return <TornPaper>{prints}</TornPaper>;
+    case 5:
+      return <><Doodle camera /><div className={d.strips}>
+        <FilmStrip photos={items.slice(0, 3)} />
+        <FilmStrip photos={items.slice(3)} />
+      </div></>;
+    case 6:
+      return <div className={d.portrait}>{prints}</div>;
+    case 7:
+      return <div className={d.squares}>{prints}</div>;
+    case 8:
+      return <div className={d.lines}>
+        {[0, 3].map(start => <div key={start}>{items.slice(start, start + 3).map(photo =>
+          <HangingPhoto key={photo.id} photo={photo} />)}</div>)}
+      </div>;
+    case 9:
+      return <>
+        <RouteMap village />
+        <div className={d.pairs}>{prints}</div>
+      </>;
+    case 10:
+    case 13:
+      return <div className={d.postcards}>{prints}</div>;
+    case 11:
+      return <div className={d.flags}>{prints}</div>;
+    case 12:
+      return <div className={d.pinwheel}>{prints}</div>;
+    default:
+      return null;
+  }
+}
+
+export function PageArt({ page }: { page: number }) {
   const odd = page % 2 === 1;
   return (
     <div className={d.art} data-page={page} data-side={odd ? "left" : "right"}>
-      {odd ? <Doodle camera={page === 5} /> : <Stamp />}
-      {page === 1 ? <>
-        <RouteMap village={false} />
-        <div className={d.roadside}>{prints}</div>
-      </> : page === 9 ? <>
-        <RouteMap village />
-        <div className={d.pairs}>{prints}</div>
-      </> : page === 5 ? <div className={d.strips}>
-        <FilmStrip photos={items.slice(0, 3)} /><FilmStrip photos={items.slice(3)} />
-      </div> : page === 8 ? <div className={d.lines}>
-        {[0, 3].map(start => <div key={start}>{items.slice(start, start + 3).map(photo =>
-          <HangingPhoto key={photo.id} photo={photo} />)}</div>)}
-      </div> : items.length === 6 ? <TornPaper>{prints}</TornPaper> :
-        <div className={items.length === 5 ? d.collage : items.length === 3 ? d.panorama : d.postcards}>
-          {prints}
-        </div>}
-      {!odd && <Doodle camera />}
+      {!odd && <Stamp />}
+      <Arrangement page={page} />
+      <JournalMarks page={page} />
+      {!odd && <Doodle camera={page !== 12} />}
     </div>
   );
 }

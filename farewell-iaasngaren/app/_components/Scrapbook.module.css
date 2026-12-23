@@ -256,3 +256,15 @@
     margin: 6px;
   }
 }
+
+.left h2::after {
+  content:"";
+  position:absolute;
+  left:18%;
+  top:96%;
+  width:80%;
+  height:1.2cqw;
+  border-top:.5cqw solid #a12e23;
+  border-radius:50%;
+  transform:rotate(-6deg);
+}
