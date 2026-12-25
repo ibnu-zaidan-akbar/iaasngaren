@@ -126,8 +126,19 @@
 .village span:first-of-type b { left:-17cqw; top:-4cqw; }
 .village span:nth-of-type(2) b { left:-2cqw; top:1.8cqw; width:18cqw; }
 .village span:nth-of-type(3) b { left:-13cqw; width:18cqw; }
-.village span:nth-of-type(4) b { left:-11cqw; }
-.village span:last-of-type b { top:0; width:29cqw; }
+.village span:nth-of-type(4) b {
+  left:50%; top:calc(100% + 1cqw);
+  width:20cqw; transform:translateX(-50%);
+  text-wrap:balance;
+}
+.village span:last-of-type b {
+  left:-4cqw; top:auto; bottom:calc(100% + 6.2cqw);
+  width:20cqw; text-wrap:balance;
+}
+.village span:last-of-type::before {
+  content:""; position:absolute; left:50%; bottom:calc(100% + .8cqw);
+  height:4.7cqw; border-left:.24cqw solid #a72119;
+}
 .village em {
   position:absolute; right:6%; bottom:10%; background:#faf0d6; padding:1cqw 2cqw;
   font-size:3cqw; transform:rotate(-5deg); box-shadow:.2cqw .4cqw .6cqw #42190055;
