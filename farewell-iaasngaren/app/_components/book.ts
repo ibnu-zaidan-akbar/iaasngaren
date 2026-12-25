@@ -11,3 +11,14 @@ export function step(page: number, direction: number, single: boolean) {
   if (page === 0) return direction > 0 ? 1 : 0;
   return Math.max(0, Math.min(last, spread(page) + direction * 2));
 }
+
+export function dragThreshold(onPhoto: boolean) {
+  return onPhoto ? 15 : 6;
+}
+
+// Only warm the next visible side(s). The front cover only needs the blank album.
+export function warmPages(page: number, single: boolean) {
+  if (page === last) return [];
+  const next = step(page, 1, single);
+  return single || next === last || page === 0 ? [next] : [next, next + 1];
+}

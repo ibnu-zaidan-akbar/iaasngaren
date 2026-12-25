@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { last, step, spread } from "../app/_components/book.ts";
+import { dragThreshold, last, step, spread, warmPages } from "../app/_components/book.ts";
 
 for (const single of [true, false]) {
   test(single ? "portrait pages" : "landscape spreads", () => {
@@ -20,4 +20,22 @@ test("rotating on a right page keeps the same month", () => {
     assert.equal(spread(i), i - 1);
     assert.equal(step(i, 1, false), i + 1);
   }
+});
+
+test("speculative loading stays within one upcoming spread", () => {
+  for (const single of [true, false]) {
+    assert.deepEqual(warmPages(0, single), [1]);
+    assert.deepEqual(warmPages(last, single), []);
+    for (let page = 1; page < last; page++) {
+      const next = step(page, 1, single);
+      const result = warmPages(page, single);
+      assert.deepEqual(result, single || next === last ? [next] : [next, next + 1]);
+      assert.ok(result.every(i => i <= last && i > page));
+    }
+  }
+});
+
+test("small finger movement on a photo remains a tap", () => {
+  assert.equal(dragThreshold(true), 15);
+  assert.equal(dragThreshold(false), 6);
 });

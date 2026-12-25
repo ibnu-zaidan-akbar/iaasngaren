@@ -1,14 +1,15 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
-import { last, months, spread, step } from "./book";
+import { memo, useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
+import { preload } from "react-dom";
+import { dragThreshold, last, months, spread, step, warmPages } from "./book";
 import { PageArt } from "./Decorations";
 import { PhotoViewer } from "./PhotoViewer";
-import { photos, type Photo } from "./photos";
+import { pages, photos, type Photo } from "./photos";
 import { animateSpread } from "./animateSpread";
 import s from "./Scrapbook.module.css";
 
-function Face({ page }: { page: number }) {
+const Face = memo(function Face({ page }: { page: number }) {
   if (page < 0 || page > last) return null;
   if (page === 0) return <div className={s.front}><span>Buka buku ↗</span></div>;
   if (page === last) return <div className={s.back} />;
@@ -19,7 +20,7 @@ function Face({ page }: { page: number }) {
       <small>{String(page).padStart(2, "0")}</small>
     </div>
   );
-}
+});
 
 type Turn = { to: number; fraction: number; settling: boolean; ms?: number };
 const duration = 780;
@@ -62,13 +63,13 @@ function useJournalSound() {
     };
   }, []);
 
-  function stop() {
+  const stop = useCallback(() => {
     music.current?.pause();
     music.current = null;
-  }
+  }, []);
 
   function playMusic() {
-    const track = music.current ??= new Audio("/journal/music.wav");
+    const track = music.current ??= new Audio("/journal/music.mp3");
     track.loop = true;
     track.volume = .24;
     track.muted = false;
@@ -98,11 +99,13 @@ function useJournalSound() {
 }
 
 export function Scrapbook() {
+  preload("/journal/front.webp", { as: "image", fetchPriority: "high" });
   const [page, setPage] = useState(0);
   const [single, setSingle] = useState(false);
   const [turn, setTurn] = useState<Turn | null>(null);
   const [selected, select] = useState<Photo | null>(null);
   const sound = useJournalSound();
+  const { stop } = sound;
   const book = useRef<HTMLDivElement>(null);
   const drag = useRef<{ x: number; id: number; width: number; direction: number; photo?: string } | null>(null);
 
@@ -131,13 +134,48 @@ export function Scrapbook() {
   const timing = turn?.settling ? (turn.ms ?? duration) + "ms" : "0ms";
 
   useEffect(() => {
-    // Warm the next surface while the reader is still on the previous one.
-    const src = current === 0 ? "album" : current >= last - 2 ? "back" : null;
-    if (!src) return;
-    const image = new Image();
-    image.src = "/journal/" + src + ".webp";
-    void image.decode().catch(() => {});
-  }, [current]);
+    // Keep speculative downloads off the cover's critical path.
+    const connection = (navigator as Navigator & {
+      connection?: { saveData?: boolean; effectiveType?: string };
+    }).connection;
+    if (connection?.saveData || connection?.effectiveType?.includes("2g") || document.hidden) return;
+
+    const images: HTMLImageElement[] = [];
+    let timer: number | undefined;
+    function warm() {
+      const sources = new Set<string>();
+      for (const index of warmPages(current, single)) {
+        if (index === last) sources.add("/journal/back.webp");
+        else if (current === 0) sources.add("/journal/album.webp");
+        else {
+          if (index === 9) sources.add("/journal/terrain.webp");
+          for (const photo of pages[index - 1]) sources.add(photo.src);
+        }
+      }
+      for (const src of sources) {
+        const image = new Image();
+        image.fetchPriority = "low";
+        image.decoding = "async";
+        image.src = src;
+        images.push(image);
+        void image.decode().catch(() => {});
+      }
+    }
+    function schedule() {
+      timer = window.setTimeout(warm, 250);
+    }
+    if (document.readyState === "complete") schedule();
+    else window.addEventListener("load", schedule, { once: true });
+    return () => {
+      window.removeEventListener("load", schedule);
+      window.clearTimeout(timer);
+      images.length = 0;
+    };
+  }, [current, single]);
+
+  useEffect(() => {
+    if (!turn && current === 0) stop();
+  }, [current, turn, stop]);
 
   useEffect(() => animateSpread(book.current), [page, single]);
 
@@ -191,7 +229,7 @@ export function Scrapbook() {
   });
 
   function start(e: PointerEvent<HTMLDivElement>) {
-    if (turn || !e.isPrimary || e.button !== 0) return;
+    if (drag.current || turn || !e.isPrimary || e.button !== 0) return;
     const rect = e.currentTarget.getBoundingClientRect();
     const direction = current === 0 ? 1 : current === last ? -1 :
       e.clientX < rect.left + rect.width / 2 ? -1 : 1;
@@ -204,7 +242,7 @@ export function Scrapbook() {
     const d = drag.current;
     if (!d || d.id !== e.pointerId) return;
     const delta = d.x - e.clientX;
-    if (Math.abs(delta) < 6 && !turn) return;
+    if (!turn && Math.abs(delta) <= dragThreshold(!!d.photo)) return;
     const target = step(current, Math.sign(delta) || d.direction, single);
     if (target === current) return setTurn(null);
     setTurn({ to: target, fraction: Math.min(1, Math.abs(delta) / d.width), settling: false });
@@ -219,12 +257,13 @@ export function Scrapbook() {
       return;
     }
     const delta = d.x - e.clientX;
-    if (!turn && d.photo && Math.abs(delta) <= 15) {
+    if (!turn && d.photo && Math.abs(delta) <= dragThreshold(true)) {
       select(photos.find(photo => photo.id === d.photo) ?? null);
       return;
     }
     if (!turn) return navigate(Math.abs(delta) > 15 ? Math.sign(delta) : d.direction);
-    const commit = Math.abs(delta) > Math.min(55, d.width * 0.12);
+    const commit = Math.abs(delta) > Math.min(55, d.width * 0.12) &&
+      step(current, Math.sign(delta), single) === turn.to;
     if (commit) sound.flip(turn.to);
     const target = commit ? 1 : 0;
     const ms = Math.max(140, Math.abs(target - turn.fraction) * duration);
