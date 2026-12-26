@@ -146,8 +146,16 @@
 
 .ending button { font-size: .65em; }
 
-.desk[data-single="true"] {
-  background-position: left center;
+/* Before hydration the server sends the landscape cover. Match the
+   portrait dimensions immediately, without changing any moving sheet. */
+@media (orientation: portrait) {
+  .desk { background-position: left center; }
+  .desk[data-single="false"] .book[data-closed="true"] {
+    width: min(86vw, 64dvh);
+    aspect-ratio: 826 / 908;
+    transform: none !important;
+  }
+  .book[data-closed="true"] .baseRight { inset: 0; }
 }
 
 .desk[data-single="true"] .book {
@@ -187,19 +195,21 @@
   transition-duration: inherit;
 }
 
-.desk[data-single="true"] .front span {
-  left: auto;
-  right: -5%;
-  top: 85%;
-  font-size: 5cqw;
-}
+@media (orientation: portrait) {
+  .front span {
+    left: auto;
+    right: -5%;
+    top: 85%;
+    font-size: 5cqw;
+  }
 
-.desk[data-single="true"] .hint {
-  display: block;
-  top: calc(50% + min(47.3vw, 35.2dvh) + 1dvh);
-  width: 90%;
-  text-align: center;
-  font: italic 15px Georgia, serif;
+  .hint {
+    display: block;
+    top: calc(50% + min(47.3vw, 35.2dvh) + 1dvh);
+    width: 90%;
+    text-align: center;
+    font: italic 15px Georgia, serif;
+  }
 }
 
 .hint, .ending {

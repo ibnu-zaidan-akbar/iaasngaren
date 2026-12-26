@@ -293,7 +293,7 @@ export function Scrapbook() {
 
   return (
     <div className={s.desk} data-single={single}>
-      <div ref={book} className={s.book} style={{
+      <div ref={book} data-closed={from === 0 && !turn} className={s.book} style={{
         transform: single ? `translateY(${-18 * closing}%) scale(${1 - .26 * closing})` : `translateX(${shift}%)`,
         transitionDuration: timing,
       }} onPointerDown={start} onPointerMove={move} onPointerUp={end}
@@ -308,7 +308,7 @@ export function Scrapbook() {
             const angle = turn && index === from ? progress * 90 : 0;
             // Undo the same rotation on back navigation. Parity only affects the printed fold.
             return (
-              <div key={index} className={s.sheet} aria-hidden={index !== current}
+              <div key={index} className={s.sheet} inert={index !== current}
                 style={{
                   transformOrigin: "left",
                   transform: `perspective(200vw) rotateY(${-angle}deg)`,
@@ -326,7 +326,7 @@ export function Scrapbook() {
           </>
         )}
         {!single && turn && (
-          <div className={s.leaf} aria-hidden="true" style={{
+          <div className={s.leaf} inert style={{
             transform: "rotateY(" + (-180 * progress) + "deg)",
             transitionDuration: timing,
           }}>
