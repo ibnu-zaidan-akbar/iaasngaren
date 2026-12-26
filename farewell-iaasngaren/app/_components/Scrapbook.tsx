@@ -31,6 +31,8 @@ function useJournalSound() {
   const paper = useRef<HTMLAudioElement | null>(null);
 
   useEffect(() => {
+    const effect = paper.current ??= new Audio("/journal/turn.wav");
+    effect.preload = "auto";
     function syncPreference() {
       try {
         const off = localStorage.getItem("ngaren-muted") === "yes";
@@ -76,10 +78,14 @@ function useJournalSound() {
     if (track.paused) void track.play().catch(() => {});
   }
 
-  function flip(target: number) {
+  function updateMusic(target: number) {
     if (!target) stop();
     if (muted || typeof Audio === "undefined") return;
     if (target) playMusic();
+  }
+
+  function playPaper() {
+    if (muted || typeof Audio === "undefined") return;
     const sound = paper.current ??= new Audio("/journal/turn.wav");
     sound.currentTime = 0;
     sound.volume = .46;
@@ -95,7 +101,7 @@ function useJournalSound() {
     setMuted(!muted);
     try { localStorage.setItem("ngaren-muted", muted ? "no" : "yes"); } catch {}
   }
-  return { muted, toggle, flip, stop };
+  return { muted, toggle, playPaper, updateMusic, stop, cancelPaper: () => paper.current?.pause() };
 }
 
 export function Scrapbook() {
@@ -107,7 +113,7 @@ export function Scrapbook() {
   const sound = useJournalSound();
   const { stop } = sound;
   const book = useRef<HTMLDivElement>(null);
-  const drag = useRef<{ x: number; id: number; width: number; direction: number; photo?: string } | null>(null);
+  const drag = useRef<{ x: number; id: number; width: number; direction: number; photo?: string; started?: boolean } | null>(null);
 
   useEffect(() => {
     const query = matchMedia("(orientation: portrait)");
@@ -183,7 +189,8 @@ export function Scrapbook() {
     if (turn || drag.current) return;
     const target = step(current, direction, single);
     if (target === current) return;
-    sound.flip(target);
+    sound.updateMusic(target);
+    sound.playPaper();
     setTurn({ to: target, fraction: 0, settling: false });
   }
 
@@ -245,6 +252,10 @@ export function Scrapbook() {
     if (!turn && Math.abs(delta) <= dragThreshold(!!d.photo)) return;
     const target = step(current, Math.sign(delta) || d.direction, single);
     if (target === current) return setTurn(null);
+    if (!d.started) {
+      d.started = true;
+      sound.playPaper();
+    }
     setTurn({ to: target, fraction: Math.min(1, Math.abs(delta) / d.width), settling: false });
   }
 
@@ -253,10 +264,12 @@ export function Scrapbook() {
     if (!d || d.id !== e.pointerId) return;
     drag.current = null;
     if (e.type !== "pointerup") {
+      if (d.started) sound.cancelPaper();
       if (turn) setTurn({ ...turn, fraction: 0, settling: true, ms: 240 });
       return;
     }
     const delta = d.x - e.clientX;
+    if (!turn && d.started) return sound.cancelPaper();
     if (!turn && d.photo && Math.abs(delta) <= dragThreshold(true)) {
       select(photos.find(photo => photo.id === d.photo) ?? null);
       return;
@@ -264,7 +277,8 @@ export function Scrapbook() {
     if (!turn) return navigate(Math.abs(delta) > 15 ? Math.sign(delta) : d.direction);
     const commit = Math.abs(delta) > Math.min(55, d.width * 0.12) &&
       step(current, Math.sign(delta), single) === turn.to;
-    if (commit) sound.flip(turn.to);
+    if (commit) sound.updateMusic(turn.to);
+    else sound.cancelPaper();
     const target = commit ? 1 : 0;
     const ms = Math.max(140, Math.abs(target - turn.fraction) * duration);
     setTurn({ ...turn, fraction: target, settling: true, ms });
