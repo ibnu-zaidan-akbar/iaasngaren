@@ -32,7 +32,7 @@ export function HangingPhoto({ photo }: { photo: Photo }) {
 }
 
 export function Stamp() {
-  return <div data-stamp="" className={d.stamp} aria-hidden="true">IAAS<br />NGAREN
+  return <div className={d.stamp} aria-hidden="true">IAAS<br />NGAREN
     <svg viewBox="0 0 40 28" fill="none" stroke="currentColor" strokeWidth="2">
       <path d="M0 6 C14 12 23 -1 39 5 M0 14 C14 20 23 7 39 13 M0 22 C14 28 23 15 39 21" />
     </svg>

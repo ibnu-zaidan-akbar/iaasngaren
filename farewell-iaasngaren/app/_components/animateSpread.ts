@@ -2,11 +2,6 @@
 export function animateSpread(book: HTMLElement | null) {
   if (!book || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const animations: Animation[] = [];
-  book.querySelectorAll("[data-stamp]").forEach(stamp => {
-    animations.push(stamp.animate([
-      { scale: "1.25", opacity: .25 }, { scale: ".95", opacity: 1 }, { scale: "1" },
-    ], { duration: 360, easing: "ease-out" }));
-  });
   book.querySelectorAll<SVGPathElement>("[data-ink] path:not([stroke-dasharray])").forEach((path, i) => {
     const length = path.getTotalLength();
     if (!length) return;
