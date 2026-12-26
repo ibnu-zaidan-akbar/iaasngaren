@@ -22,5 +22,23 @@ export const pages = scenes.map((row, i) => row.map((scene, position) => ({
   month: Math.floor(i / 2),
 })));
 
-export type Photo = (typeof pages)[number][number];
+export type Photo = (typeof pages)[number][number] & { preview?: string; fallback?: string };
 export const photos = pages.flat();
+
+
+export function catalogFor(rows: unknown, cloud: string): Photo[][] {
+  if (!Array.isArray(rows) || !/^[a-zA-Z0-9_-]+$/.test(cloud)) return pages;
+  const slots = new Map(rows.filter(row => row && typeof row.id === "string").map(row => [row.id, row]));
+  return pages.map(group => group.map(photo => {
+    const row = slots.get(photo.id);
+    const id = row?.preview_id;
+    if (typeof id !== "string" || !/^ngaren[/]previews[/][a-zA-Z0-9_-]{1,120}$/.test(id)) return photo;
+    const url = (width: number) =>
+      `https://res.cloudinary.com/${cloud}/image/upload/c_limit,w_${width},h_${width},f_auto,q_auto/${id}`;
+    return {
+      ...photo, src: url(640), preview: url(1280), fallback: photo.src,
+      caption: typeof row.caption === "string" && row.caption.trim()
+        ? row.caption.trim().slice(0, 160) : "Ngaren · " + photo.id,
+    };
+  }));
+}
