@@ -43,8 +43,8 @@ export function TornPaper({ children }: { children: ReactNode }) {
   return <div className={d.paper}>{children}</div>;
 }
 
-export function Doodle({ camera = false }: { camera?: boolean }) {
-  return <svg aria-hidden="true" data-ink="" className={d.ink} viewBox="0 0 100 43" fill="none"
+export function Doodle({ camera = false, animate = false }: { camera?: boolean; animate?: boolean }) {
+  return <svg aria-hidden="true" data-ink={animate ? "" : undefined} className={d.ink} viewBox="0 0 100 43" fill="none"
     stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" strokeLinecap="round">
     {camera ? <>
       <path d="M20 13l14-1 3-7 14-1 5 6 12-1 2 27-49 3z M21 19l47-4 M26 12V9h5v3 M76 10l6-7m-3 12 10-3m-9 9 7 3"/>
@@ -98,17 +98,17 @@ function Arrangement({ page }: { page: number }) {
       return <>
         <RouteMap village={false} />
         <div className={d.roadside}>{prints}</div>
-        <Doodle />
+        <Doodle animate />
       </>;
     case 2:
       return <div className={d.collage}>{prints}</div>;
     case 3:
-      return <><Doodle /><div className={d.panorama}>{prints}</div></>;
+      return <><Doodle animate /><div className={d.panorama}>{prints}</div></>;
     case 4:
     case 14:
       return <TornPaper>{prints}</TornPaper>;
     case 5:
-      return <><Doodle camera /><div className={d.strips}>
+      return <><Doodle camera animate /><div className={d.strips}>
         <FilmStrip photos={items.slice(0, 3)} />
         <FilmStrip photos={items.slice(3)} />
       </div></>;
@@ -145,7 +145,7 @@ export function PageArt({ page }: { page: number }) {
       {!odd && <Stamp />}
       <Arrangement page={page} />
       <JournalMarks page={page} />
-      {!odd && <Doodle camera={page !== 12} />}
+      {!odd && (page === 12 ? <Doodle animate /> : <Doodle camera />)}
     </div>
   );
 }
