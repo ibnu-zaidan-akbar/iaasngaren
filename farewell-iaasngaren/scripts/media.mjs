@@ -6,16 +6,16 @@ import { folders, init, scan, sync } from "./media-plan.mjs";
 
 function services() {
   if (existsSync(".env.local")) process.loadEnvFile(".env.local");
-  const { SUPABASE_URL: url, SUPABASE_SECRET_KEY: key, CLOUDINARY_CLOUD_NAME: cloud_name,
+  const { SUPABASE_URL: url, SUPABASE_SECRET_KEY: key, SUPABASE_PUBLISHABLE_KEY: readKey, CLOUDINARY_CLOUD_NAME: cloud_name,
     CLOUDINARY_API_KEY: api_key, CLOUDINARY_API_SECRET: api_secret } = process.env;
-  if (!/^https:\/\/[a-z0-9]+\.supabase\.co\/?$/.test(url) || !key?.startsWith("sb_secret_") ||
+  if (!/^https:\/\/[a-z0-9]+\.supabase\.co\/?$/.test(url) || !readKey || !key?.startsWith("sb_secret_") ||
       !cloud_name || !api_key || !api_secret) throw Error("Periksa kredensial lokal di MEDIA.md");
   cloudinary.config({ cloud_name, api_key, api_secret, secure: true });
 
   async function request(path, body) {
     const response = await fetch(new URL("/rest/v1/" + path, url), {
       method: body ? "POST" : "GET", redirect: "error", signal: AbortSignal.timeout(15000),
-      headers: { apikey: key, "Content-Type": "application/json" }, body: JSON.stringify(body),
+      headers: { apikey: body ? key : readKey, "Content-Type": "application/json" }, body: JSON.stringify(body),
     });
     if (!response.ok) throw Error("Supabase HTTP " + response.status + ". Cek migrasi 002 dan perubahan slot.");
     if (!body) return response.json();
@@ -41,9 +41,16 @@ function services() {
 
 async function main() {
   const { values } = parseArgs({ options: {
-    init: { type: "boolean" }, "dry-run": { type: "boolean" },
+    init: { type: "boolean" }, check: { type: "boolean" }, "dry-run": { type: "boolean" },
     month: { type: "string" }, replace: { type: "string" },
   } });
+  if (values.check) {
+    const slots = await services().list();
+    if (slots.length !== 64 || new Set(slots.map(s => s.id)).size !== 64)
+      throw Error("Jumlah slot tidak sesuai");
+    console.log("64 slot terbaca. Tidak ada perubahan.");
+    return;
+  }
   const root = resolve("scrapbook-media");
   if (values.init) {
     await init(root);

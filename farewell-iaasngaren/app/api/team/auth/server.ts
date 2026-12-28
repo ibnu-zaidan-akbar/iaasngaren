@@ -12,7 +12,8 @@ export function json(body: object, status = 200) {
 
 export async function withTeam(request: NextRequest, run: () => Promise<NextResponse>) {
   const origin = process.env.GUESTBOOK_ORIGIN;
-  if (!origin || !process.env.TEAM_ACCESS_CODE?.trim() ||
+  const code = process.env.TEAM_ACCESS_CODE ?? "";
+  if (!origin || code.trim() !== code || [...code].length < 16 || [...code].length > 64 ||
       !process.env.SUPABASE_SECRET_KEY?.startsWith("sb_secret_") || !process.env.SUPABASE_URL)
     return json({ error: "team_not_configured" }, 503);
   if (request.method === "POST" && request.headers.get("origin") !== origin)

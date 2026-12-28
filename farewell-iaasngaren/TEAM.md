@@ -1,0 +1,33 @@
+# Backend Team
+
+Jalankan 005_team_content.sql satu kali setelah 004 di Supabase SQL Editor. Tidak perlu mengubah nama profil. Konfigurasi server mengikuti AUTH.md dan .env.example. Video memerlukan CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY dan CLOUDINARY_API_SECRET di server lokal dan Vercel. Gunakan Cloudinary dynamic folders. Jangan gunakan NEXT_PUBLIC_ untuk rahasia.
+
+## API
+
+GET /api/team/content menampilkan items yang sudah dipublikasikan oleh profil aktif. GET /api/team/content?scope=mine memerlukan cookie Team dan mengembalikan seluruh konten profil itu termasuk draft. Teks adalah plain text, render sebagai teks biasa. URL video bertanda tangan berlaku 10 menit. Ambil ulang data jika tautan kedaluwarsa. Setelah pembatalan publikasi, tautan yang sudah diterima orang lain bisa dipakai hingga kedaluwarsa. Siapa pun yang memegang kode bersama dapat masuk sebagai profil mana pun.
+
+POST /api/team/content memakai JSON, Origin yang sesuai dan cookie Team. Server mengambil identitas dari sesi. Payload berikut adalah contoh terpisah.
+
+~~~json
+{"action":"save","message":"Terima kasih!"}
+{"action":"save","message":"Belum selesai","published":false}
+{"action":"publish","kind":"text","published":true}
+{"action":"publish","kind":"video","published":false}
+{"action":"delete","kind":"text"}
+{"action":"delete","kind":"video"}
+~~~
+
+Save dan finish mengganti konten sejenis, default published=true termasuk saat mengedit. Untuk tetap draft, kirim published=false secara eksplisit. Tidak ada riwayat revisi. Satu profil menyimpan satu teks maksimal 3.000 karakter dan satu video. Menyimpan draft menggantikan versi publik.
+
+## Video
+
+1. Cek file.size maksimal 100.000.000 byte dan durasi maksimal 120 detik sebelum meminta tiket. Kirim {"action":"reserve","bytes":1234567}. Batas enam tiket per profil per jam.
+2. Kirim semua fields dari respons sebagai FormData ke url dari respons dengan POST, tambahkan file pada field file. Jangan kirim cookie Team ke Cloudinary. Tidak perlu upload preset unsigned. Cloudinary mengonversi ke MP4 H.264 dengan sisi maksimum 1280 px. File besar bisa memerlukan waktu untuk diproses.
+3. Jika sukses kirim {"action":"finish","ticket":"UUID dari reserve","published":true} ke API Team. Server memeriksa tiket, ukuran hasil, jenis dan durasi melalui Admin API. Ukuran sumber di langkah pertama dilaporkan klien, batas server berlaku untuk hasil konversi. Jika gagal, video lama tetap tersedia. Bila respons hilang, baca scope=mine sebelum mengulangi.
+4. Status 400 input tidak sesuai, 401 perlu login, 403 origin salah, 404 konten tidak ada, 409 tiket salah atau kedaluwarsa, 422 video ditolak, 429 tunggu, 503 periksa layanan dan konfigurasi. Batalkan publikasi lewat publish dengan published=false.
+
+## Perawatan
+
+Video yang dihapus atau diganti dilepas dari database sebelum penghapusan file. Jika cleanupPending=true atau ada unggahan yang terhenti, jalankan node --env-file=.env.local scripts/team-cleanup.mjs untuk menandai tiket terbengkalai lebih dari dua jam dan melihat jumlah file tertunda. Tambahkan --apply untuk menghapus file video tersebut dari Cloudinary. Di Vercel Production, gunakan root farewell-iaasngaren dan set CRON_SECRET ke nilai acak terpisah minimal 16 karakter, misalnya 32 byte hex. Jangan gunakan kode tim. Setelah deploy, periksa jadwal /api/cron/team-cleanup di Vercel. Jadwal harian 20.00 UTC (sekitar pukul 03.00 WIB). Tanpa rahasia yang valid, pembersihan otomatis dinonaktifkan. Pekerjaan yang tertunda akan dicoba lagi pada jadwal berikutnya. Nonaktifkan profil dengan active=false untuk menyembunyikan kontennya. Hapus kontennya sebelum menghapus profil permanen.
+
+Uji lokal dengan npm run lint, npm run build dan node --test tests/auth.integration.mjs tests/*.test.mjs. tests/team-content.sql hanya untuk database uji kosong setelah migrasi 001, 004 dan 005. Uji live setelah migrasi dengan GET /api/team/content, login profil uji, simpan draft, periksa scope=mine dan daftar publik, publikasikan, uji pemutaran MP4, lalu hapus hanya konten uji.
