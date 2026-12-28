@@ -1,5 +1,6 @@
+import { usePhotoSource } from "./usePhotoSource";
 import type { ReactNode } from "react";
-import { pages, type Photo } from "./photos";
+import type { Photo } from "./photos";
 import { JournalMarks } from "./JournalMarks";
 import d from "./Decorations.module.css";
 
@@ -8,10 +9,11 @@ export function WashiTape() {
 }
 
 export function Polaroid({ photo, tape = true }: { photo: Photo; tape?: boolean }) {
+  const src = usePhotoSource(photo);
   return (
     <button type="button" className={d.print} data-photo={photo.id}
       aria-label={"Perbesar foto " + photo.caption} aria-haspopup="dialog">
-      <span style={{ backgroundImage: "url(" + photo.src + ")" }} />
+      <span style={{ backgroundImage: "url(" + src + ")" }} />
       {tape && <WashiTape />}
     </button>
   );
@@ -90,8 +92,7 @@ export function RouteMap({ village }: { village: boolean }) {
 }
 
 // Page numbers match the photo inventory and the printed folios.
-function Arrangement({ page }: { page: number }) {
-  const items = pages[page - 1];
+function Arrangement({ page, items }: { page: number; items: Photo[] }) {
   const prints = items.map(photo => <Polaroid key={photo.id} photo={photo} tape={page !== 4} />);
   switch (page) {
     case 1:
@@ -138,12 +139,12 @@ function Arrangement({ page }: { page: number }) {
   }
 }
 
-export function PageArt({ page }: { page: number }) {
+export function PageArt({ page, items }: { page: number; items: Photo[] }) {
   const odd = page % 2 === 1;
   return (
     <div className={d.art} data-page={page} data-side={odd ? "left" : "right"}>
       {!odd && <Stamp />}
-      <Arrangement page={page} />
+      <Arrangement page={page} items={items} />
       <JournalMarks page={page} />
       {!odd && (page === 12 ? <Doodle animate /> : <Doodle camera />)}
     </div>

@@ -1,14 +1,16 @@
 import { useEffect, useRef, useState } from "react";
 import { months } from "./book";
-import { photos, type Photo } from "./photos";
+import { usePhotoSource } from "./usePhotoSource";
+import type { Photo } from "./photos";
 import d from "./Decorations.module.css";
 
-export function PhotoViewer({ initial, onClose }: { initial: Photo; onClose: () => void }) {
+export function PhotoViewer({ photos, initial, onClose }: { photos: Photo[]; initial: Photo; onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const finger = useRef<number | null>(null);
   const group = photos.filter(photo => photo.month === initial.month);
   const [index, setIndex] = useState(() => group.indexOf(initial));
   const photo = group[index];
+  const src = usePhotoSource(photo, true);
 
   function advance(delta: number) {
     setIndex(i => (i + delta + group.length) % group.length);
@@ -36,7 +38,7 @@ export function PhotoViewer({ initial, onClose }: { initial: Photo; onClose: () 
         if (Math.abs(diff) > 35) advance(Math.sign(diff));
         finger.current = null;
       }}>
-      <div role="img" aria-label={photo.caption} style={{ backgroundImage: "url(" + photo.src + ")" }} />
+      <div role="img" aria-label={photo.caption} style={{ backgroundImage: "url(" + src + ")" }} />
       <figcaption aria-live="polite">{photo.caption}<small>{months[photo.month]} · {index + 1} / {group.length}</small></figcaption>
     </figure>
     <button aria-label="Tutup galeri" onClick={() => dialog.current?.close()}>×</button>

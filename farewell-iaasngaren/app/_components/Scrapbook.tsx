@@ -5,18 +5,18 @@ import { preload } from "react-dom";
 import { dragThreshold, last, months, spread, step, warmPages } from "./book";
 import { PageArt } from "./Decorations";
 import { PhotoViewer } from "./PhotoViewer";
-import { pages, photos, type Photo } from "./photos";
+import { pages as defaults, type Photo } from "./photos";
 import { animateSpread } from "./animateSpread";
 import s from "./Scrapbook.module.css";
 
-const Face = memo(function Face({ page }: { page: number }) {
+const Face = memo(function Face({ page, pages }: { page: number; pages: Photo[][] }) {
   if (page < 0 || page > last) return null;
   if (page === 0) return <div className={s.front}><span>Buka buku ↗</span></div>;
   if (page === last) return <div className={s.back} />;
   return (
     <div className={page % 2 ? s.left : s.right} data-page={page}>
       {page % 2 === 1 && <h2>{months[Math.floor(page / 2)]}</h2>}
-      <PageArt page={page} />
+      <PageArt page={page} items={pages[page - 1]} />
       <small>{String(page).padStart(2, "0")}</small>
     </div>
   );
@@ -104,7 +104,7 @@ function useJournalSound() {
   return { muted, toggle, playPaper, updateMusic, stop, cancelPaper: () => paper.current?.pause() };
 }
 
-export function Scrapbook() {
+export function Scrapbook({ pages = defaults }: { pages?: Photo[][] } = {}) {
   preload("/journal/front.webp", { as: "image", fetchPriority: "high" });
   const [page, setPage] = useState(0);
   const [single, setSingle] = useState(false);
@@ -177,7 +177,7 @@ export function Scrapbook() {
       window.clearTimeout(timer);
       images.length = 0;
     };
-  }, [current, single]);
+  }, [current, single, pages]);
 
   useEffect(() => {
     if (!turn && current === 0) stop();
@@ -271,7 +271,7 @@ export function Scrapbook() {
     const delta = d.x - e.clientX;
     if (!turn && d.started) return sound.cancelPaper();
     if (!turn && d.photo && Math.abs(delta) <= dragThreshold(true)) {
-      select(photos.find(photo => photo.id === d.photo) ?? null);
+      select(pages.flat().find(photo => photo.id === d.photo) ?? null);
       return;
     }
     if (!turn) return navigate(Math.abs(delta) > 15 ? Math.sign(delta) : d.direction);
@@ -300,7 +300,7 @@ export function Scrapbook() {
         onClick={e => {
           if (e.detail || turn) return;
           const id = (e.target as Element).closest<HTMLButtonElement>("button[data-photo]")?.dataset.photo;
-          if (id) select(photos.find(photo => photo.id === id) ?? null);
+          if (id) select(pages.flat().find(photo => photo.id === id) ?? null);
         }}
         onPointerCancel={end} onLostPointerCapture={end}>
         {single ? (
@@ -315,14 +315,14 @@ export function Scrapbook() {
                   transitionDuration: timing,
                   "--shade": angle / 90,
                 } as CSSProperties}>
-                <Face page={index} />
+                <Face pages={pages} page={index} />
               </div>
             );
           })
         ) : (
           <>
-            <div className={s.base}><Face page={turn ? (from || -1) : left} /></div>
-            <div className={s.baseRight}><Face page={turn ? (to === last ? -1 : to + 1) : right} /></div>
+            <div className={s.base}><Face pages={pages} page={turn ? (from || -1) : left} /></div>
+            <div className={s.baseRight}><Face pages={pages} page={turn ? (to === last ? -1 : to + 1) : right} /></div>
           </>
         )}
         {!single && turn && (
@@ -330,8 +330,8 @@ export function Scrapbook() {
             transform: "rotateY(" + (-180 * progress) + "deg)",
             transitionDuration: timing,
           }}>
-            <div className={s.recto}><Face page={front} /></div>
-            <div className={s.verso}><Face page={to} /></div>
+            <div className={s.recto}><Face pages={pages} page={front} /></div>
+            <div className={s.verso}><Face pages={pages} page={to} /></div>
           </div>
         )}
       </div>
@@ -356,7 +356,7 @@ export function Scrapbook() {
           <path d={sound.muted ? "M16 10L21 15M21 10L16 15" : "M16 9Q19 12 16 15M19 6Q25 12 19 18"} />
         </svg>
       </button>
-      {selected && <PhotoViewer initial={selected} onClose={() => select(null)} />}
+      {selected && <PhotoViewer photos={pages.flat()} initial={selected} onClose={() => select(null)} />}
     </div>
   );
 }
