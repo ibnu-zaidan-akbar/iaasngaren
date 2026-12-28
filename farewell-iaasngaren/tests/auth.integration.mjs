@@ -11,15 +11,30 @@ test("Team login, profile isolation, switching, logout and public pages", async 
   const sessions = new Map();
   const code = "group-test-only";
   let calls = 0;
+  const ticket = "00000000-0000-4000-8000-000000000001";
+  let saved;
+  process.env.CLOUDINARY_CLOUD_NAME="test-only";
+  process.env.CLOUDINARY_API_KEY="test";
+  process.env.CLOUDINARY_API_SECRET="test-secret";
   const mock = http.createServer(async (req,res) => {
     calls++;
     res.setHeader("content-type","application/json");
     if (req.url.startsWith("/rest/v1/team_profiles?")) return res.end(JSON.stringify(profiles));
-    if (req.url !== "/rest/v1/rpc/team_session") return res.writeHead(404).end();
+
     let raw="";
     for await (const chunk of req) raw+=chunk;
     assert.ok(!raw.includes(code));
     const b=JSON.parse(raw);
+    if(req.url==="/rest/v1/rpc/team_content"){
+      const send=value=>res.end(JSON.stringify(value));
+      if(b.op==="list")return send({items:[]});
+      if(!sessions.has(b.session_digest))return send({error:"unauthorized"});
+      if(b.op==="save"){saved=b;return send({ok:true});}
+      if(b.op==="mine")return send({items:[{kind:"video",videoId:ticket}]});
+      if(b.op==="reserve")return send({ticket});
+      if(b.op==="verify")return send({error:"invalid_ticket"});
+    }
+    if (req.url !== "/rest/v1/rpc/team_session") return res.writeHead(404).end();
     if(b.action==="login" && b.verified){
       sessions.delete(b.previous_hash);
       sessions.set(b.token_hash,profiles.find(p=>p.id===b.profile));
@@ -63,6 +78,31 @@ test("Team login, profile isolation, switching, logout and public pages", async 
   const a=await cookie(login(0)), b=await cookie(login(1));
   assert.deepEqual(await read(a),profiles[0]);
   assert.deepEqual(await read(b),profiles[1]);
+  await t.test("Team content validates session, origin, text, ticket and upload size",async()=>{
+    const url="/api/team/content";
+    const save={action:"save",message:"  Halo!  "};
+    assert.deepEqual(await (await send(url)).json(),{items:[]});
+    assert.equal((await send(url+"?scope=mine")).status,401);
+    assert.equal((await send(url,"",save)).status,401);
+    assert.equal((await send(url,a,save,"https://other.example")).status,403);
+    for(const input of [{...save,profileId:profiles[1].id},{...save,message:" "},{...save,message:"a".repeat(3001)},
+      {...save,published:"false"},{action:"reserve",bytes:100000001},{action:"publish",kind:"video"}])
+      assert.equal((await send(url,a,input)).status,400);
+    assert.equal((await send(url,a,save)).status,200);
+    assert.equal(saved.body,"Halo!");
+    assert.equal(saved.visible,true);
+    assert.equal(sessions.get(saved.session_digest).id,profiles[0].id);
+    await send(url,a,{...save,published:false});
+    assert.equal(saved.visible,false);
+    const upload=await (await send(url,a,{action:"reserve",bytes:100000000})).json();
+    assert.equal(upload.fields.type,"authenticated");
+    assert.equal(upload.fields.overwrite,"false");
+    assert.ok(upload.fields.signature);
+    assert.ok(!JSON.stringify(upload).includes("test-secret"));
+    assert.equal((await send(url,b,{action:"finish",ticket})).status,409);
+    const mine=await (await send(url+"?scope=mine",a)).json();
+    assert.ok(new URL(mine.items[0].url).searchParams.has("expires_at"));
+  });
   const switched=await cookie(login(1,a));
   assert.equal(await read(a),null);
   assert.deepEqual(await read(switched),profiles[1]);
