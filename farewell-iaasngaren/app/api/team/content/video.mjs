@@ -34,9 +34,9 @@ export function playback(ticket) {
 
 export async function inspect(ticket) {
   const id = publicId(ticket);
-  const asset = await cloudinary.api.resource(id, { ...credentials(), ...delivery, timeout: 10000 });
+  const asset = await cloudinary.api.resource(id, { ...credentials(), ...delivery, media_metadata: true, timeout: 15000 });
   if (asset.public_id !== id || asset.type !== delivery.type || asset.resource_type !== "video" ||
-      asset.format !== "mp4" || !asset.video || !(asset.width > 0 && asset.height > 0) ||
+      asset.format !== "mp4" || asset.has_video !== true || !(asset.width > 0 && asset.height > 0) ||
       !Number.isInteger(asset.bytes) || asset.bytes < 1 || asset.bytes > 100000000 ||
       !Number.isFinite(asset.duration) || asset.duration <= 0 || asset.duration > 120) return null;
   return { size_bytes: asset.bytes, seconds: asset.duration };
