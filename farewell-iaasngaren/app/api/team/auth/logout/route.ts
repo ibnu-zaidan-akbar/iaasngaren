@@ -1,9 +1,12 @@
 import { NextRequest } from "next/server";
-import { json, withAuth } from "../server";
+import { cookieName, cookieOptions, currentHash, database, json, withTeam } from "../server";
 
 export function POST(request: NextRequest) {
-  return withAuth(request, async ({ client }) => {
-    const { error } = await client.auth.signOut({ scope: "local" });
-    return error ? json({ error: "logout_failed" }, 503) : json({ authenticated: false });
+  return withTeam(request, async () => {
+    const hash = currentHash(request);
+    if (hash) await database("rpc/team_session", { action: "logout", token_hash: hash });
+    const response = json({ authenticated: false });
+    response.cookies.set(cookieName, "", { ...cookieOptions, maxAge: 0 });
+    return response;
   });
 }

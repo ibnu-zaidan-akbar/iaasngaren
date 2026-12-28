@@ -1,9 +1,9 @@
 import { NextRequest } from "next/server";
-import { json, membership, withAuth } from "../server";
+import { json, membership, withTeam } from "../server";
 
 export function GET(request: NextRequest) {
-  return withAuth(request, async ({ client }) => {
-    const member = await membership(client);
+  return withTeam(request, async () => {
+    const member = await membership(request);
     return json({ authenticated: !!member, member });
   });
 }

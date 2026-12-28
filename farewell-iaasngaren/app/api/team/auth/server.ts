@@ -1,67 +1,59 @@
-import { createServerClient } from "@supabase/ssr";
+import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 
-const path = "/api/team";
-export const callback = path + "/auth/callback";
-
+export const cookieName = "ngaren-team";
+export const cookieOptions = {
+  path: "/api/team", httpOnly: true, sameSite: "lax" as const,
+  secure: process.env.GUESTBOOK_ORIGIN?.startsWith("https://") ?? false,
+};
 export function json(body: object, status = 200) {
   return NextResponse.json(body, { status, headers: { "Cache-Control": "private, no-store" } });
 }
 
-function context(request: NextRequest) {
-  const base = process.env.SUPABASE_URL;
-  const key = process.env.SUPABASE_PUBLISHABLE_KEY;
-  const origin = process.env.GUESTBOOK_ORIGIN ||
-    (process.env.NODE_ENV === "development" ? "http://localhost:3000" : "");
-  if (!base || !key?.startsWith("sb_publishable_") || !origin) return;
-  const url = new URL(origin);
-  if (url.origin !== origin || (url.protocol !== "https:" &&
-      !["http://localhost:3000", "http://127.0.0.1:3000"].includes(origin))) return;
-
-  const pending = new NextResponse();
-  const client = createServerClient(base, key, {
-    cookieOptions: { name: "ngaren-guestbook", path },
-    cookies: {
-      getAll: () => request.cookies.getAll(),
-      setAll(changes, headers) {
-        for (const [name, value] of Object.entries(headers ?? {})) pending.headers.set(name, value);
-        for (const { name, value, options } of changes) {
-          pending.cookies.set(name, value, {
-            ...options, path, secure: url.protocol === "https:", httpOnly: true, sameSite: "lax",
-          });
-        }
-      },
-    },
-  });
-  return { client, origin, pending };
-}
-
-type Context = NonNullable<ReturnType<typeof context>>;
-
-export async function withAuth(request: NextRequest, run: (ctx: Context) => Promise<NextResponse>) {
+export async function withTeam(request: NextRequest, run: () => Promise<NextResponse>) {
+  const origin = process.env.GUESTBOOK_ORIGIN;
+  if (!origin || !process.env.TEAM_ACCESS_CODE?.trim() ||
+      !process.env.SUPABASE_SECRET_KEY?.startsWith("sb_secret_") || !process.env.SUPABASE_URL)
+    return json({ error: "team_not_configured" }, 503);
+  if (request.method === "POST" && request.headers.get("origin") !== origin)
+    return json({ error: "invalid_origin" }, 403);
   try {
-    const ctx = context(request);
-    if (!ctx) return json({ error: "auth_not_configured" }, 503);
-    if (request.method === "POST" && request.headers.get("origin") !== ctx.origin)
-      return json({ error: "invalid_origin" }, 403);
-    const response = await run(ctx);
-    for (const cookie of ctx.pending.cookies.getAll()) response.cookies.set(cookie);
-    response.headers.set("Cache-Control", "private, no-store");
-    response.headers.set("Referrer-Policy", "no-referrer");
-    return response;
+    return await run();
   } catch {
-    return json({ error: "auth_unavailable" }, 503);
+    return json({ error: "team_unavailable" }, 503);
   }
 }
 
-export async function membership(client: Context["client"]) {
-  const { data: { user }, error } = await client.auth.getUser();
-  if (error && error.name !== "AuthSessionMissingError" && (!error.status || error.status >= 500))
-    throw error;
-  if (!user || error) return null;
-  if (user.app_metadata.provider !== "google") return null;
-  const result = await client.from("guestbook_members").select("id,display_name")
-    .eq("id", user.id).eq("active", true).maybeSingle();
-  if (result.error) throw result.error;
-  return result.data;
+export async function database(path: string, body?: object) {
+  const url = new URL("/rest/v1/" + path, process.env.SUPABASE_URL);
+  if (url.protocol !== "https:" && url.hostname !== "127.0.0.1") throw Error("Invalid URL");
+  const response = await fetch(url, {
+    method: body ? "POST" : "GET", redirect: "error", cache: "no-store",
+    signal: AbortSignal.timeout(6000),
+    headers: { apikey: process.env.SUPABASE_SECRET_KEY!, "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  if (!response.ok) throw Error("Team database unavailable");
+  return response.json();
+}
+
+export function matches(code: string) {
+  const digest = (text: string) => createHash("sha256").update(text).digest();
+  return timingSafeEqual(digest(code), digest(process.env.TEAM_ACCESS_CODE!));
+}
+
+// Rotating the shared code also invalidates previously issued cookies.
+export function tokenHash(token: string) {
+  return createHmac("sha256", process.env.TEAM_ACCESS_CODE!).update(token).digest("hex");
+}
+
+export function currentHash(request: NextRequest) {
+  const token = request.cookies.get(cookieName)?.value;
+  return token && /^[a-f0-9]{64}$/.test(token) ? tokenHash(token) : null;
+}
+
+export async function membership(request: NextRequest) {
+  const hash = currentHash(request);
+  if (!hash) return null;
+  return database("rpc/team_session", { action: "read", token_hash: hash });
 }

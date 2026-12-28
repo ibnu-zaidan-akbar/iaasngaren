@@ -1,68 +1,72 @@
-// Run after next build. All OAuth and profile requests stay on loopback.
+// Run after next build. The database is simulated on loopback.
 import assert from "node:assert/strict";
 import http from "node:http";
 import test from "node:test";
 import next from "next";
 
-test("guestbook auth is isolated from both public pages", async t => {
+test("Team login, profile isolation, switching, logout and public pages", async t => {
   const origin = "http://localhost:3000";
   const path = "/api/team/auth/";
-  const user = { id: "00000000-0000-0000-0000-000000000001", app_metadata: { provider: "google" } };
-  let active = true;
-  const requests = [];
-  const mock = http.createServer((req,res) => {
-    requests.push(req.url);
+  const profiles = [1,2].map(i=>({id:"00000000-0000-0000-0000-00000000000"+i,display_name:"Test "+i}));
+  const sessions = new Map();
+  const code = "group-test-only";
+  let calls = 0;
+  const mock = http.createServer(async (req,res) => {
+    calls++;
     res.setHeader("content-type","application/json");
-    if (req.url.startsWith("/auth/v1/token")) return res.end(JSON.stringify({
-      access_token: "test-access", refresh_token: "test-refresh", expires_in: 3600, token_type: "bearer", user,
-    }));
-    if (req.url.startsWith("/auth/v1/user")) return res.end(JSON.stringify(user));
-    if (req.url.startsWith("/rest/v1/guestbook_members")) return res.end(JSON.stringify(
-      active ? [{id:user.id,display_name:"Tester"}] : []));
-    if (req.url.startsWith("/auth/v1/logout")) return res.end("{}");
-    res.writeHead(404).end("{}");
+    if (req.url.startsWith("/rest/v1/team_profiles?")) return res.end(JSON.stringify(profiles));
+    if (req.url !== "/rest/v1/rpc/team_session") return res.writeHead(404).end();
+    let raw="";
+    for await (const chunk of req) raw+=chunk;
+    assert.ok(!raw.includes(code));
+    const b=JSON.parse(raw);
+    if(b.action==="login" && b.verified){
+      sessions.delete(b.previous_hash);
+      sessions.set(b.token_hash,profiles.find(p=>p.id===b.profile));
+    }
+    if(b.action==="logout") sessions.delete(b.token_hash);
+    res.end(JSON.stringify(sessions.get(b.token_hash) ?? null));
   });
-  await new Promise(resolve => mock.listen(0,"127.0.0.1",resolve));
+  await new Promise(resolve=>mock.listen(0,"127.0.0.1",resolve));
   t.after(()=>mock.close());
-  process.env.SUPABASE_URL = "http://127.0.0.1:"+mock.address().port;
-  process.env.SUPABASE_PUBLISHABLE_KEY = "sb_publishable_test";
-  process.env.GUESTBOOK_ORIGIN = origin;
-  const app = next({dev:false,dir:process.cwd()});
+  process.env.SUPABASE_URL="http://127.0.0.1:"+mock.address().port;
+  process.env.SUPABASE_SECRET_KEY="sb_secret_test";
+  process.env.GUESTBOOK_ORIGIN=origin;
+  process.env.TEAM_ACCESS_CODE=code;
+  const app=next({dev:false,dir:process.cwd()});
   await app.prepare();
-  const server = http.createServer(app.getRequestHandler());
-  await new Promise(resolve => server.listen(0,"127.0.0.1",resolve));
+  const server=http.createServer(app.getRequestHandler());
+  await new Promise(resolve=>server.listen(0,"127.0.0.1",resolve));
   t.after(async()=>{server.close();await app.close();});
   const base="http://127.0.0.1:"+server.address().port;
-  const get=(url, cookie="", method="GET", from=origin)=>fetch(base+url,{
-    redirect:"manual",method,headers:{cookie,origin:from},
+  const send=(url,cookie="",body,from=origin)=>fetch(base+url,{
+    redirect:"manual",method:body?"POST":"GET",headers:{cookie,origin:from,"content-type":"application/json"},
+    body:JSON.stringify(body),
   });
-  for(const url of ["/","/team"]) assert.equal((await get(url)).status,200);
-  assert.equal((await get("/kesan-pesan")).headers.get("location"),"/team");
-  assert.equal(requests.length,0);
-  assert.equal((await get(path+"logout","","POST","https://example.org")).status,403);
-  assert.equal((await (await get(path+"session")).json()).authenticated,false);
-  const login=await get(path+"google","","POST");
-  assert.equal(login.status,303);
-  const location=new URL(login.headers.get("location"));
-  assert.equal(location.searchParams.get("redirect_to"),origin+path+"callback");
-  assert.equal(location.searchParams.get("provider"),"google");
-  assert.ok(location.searchParams.get("code_challenge"));
-  const cookies = response => response.headers.getSetCookie().map(c=>{
+  for(const url of ["/","/team"]) assert.equal((await send(url)).status,200);
+  assert.equal(calls,0);
+  assert.deepEqual((await (await send("/api/team/profiles")).json()).profiles,profiles);
+  const login=(i,cookie="",input=code)=>send(path+"login",cookie,{profileId:profiles[i].id,code:input});
+  const read=async cookie=>(await (await send(path+"session",cookie)).json()).member;
+  assert.equal((await login(0,"","wrong")).status,401);
+  assert.equal((await send(path+"logout","",{},"https://example.org")).status,403);
+  const cookie=async promise=>{
+    const r=await promise;
+    assert.equal(r.status,200);
+    const c=r.headers.get("set-cookie");
     assert.match(c,/Path=\/api\/team;/i);
     assert.match(c,/HttpOnly/i);
+    assert.match(c,/Max-Age=604800/);
+    assert.match(r.headers.get("cache-control"),/no-store/);
     return c.split(";")[0];
-  }).join("; ");
-  const verifier=cookies(login);
-  assert.ok(verifier);
-  const callback=await get(path+"callback?code=mock",verifier);
-  assert.equal(callback.headers.get("location"),origin+"/team");
-  const session=cookies(callback);
-  const profile=await get(path+"session",session);
-  assert.match(profile.headers.get("cache-control"),/no-store/);
-  assert.deepEqual(await profile.json(),{authenticated:true,member:{id:user.id,display_name:"Tester"}});
-  active=false;
-  assert.equal((await (await get(path+"session",session)).json()).authenticated,false);
-  const logout=await get(path+"logout",session,"POST");
-  assert.equal(logout.status,200);
-  assert.ok(logout.headers.getSetCookie().some(c=>c.includes("Max-Age=0")));
+  };
+  const a=await cookie(login(0)), b=await cookie(login(1));
+  assert.deepEqual(await read(a),profiles[0]);
+  assert.deepEqual(await read(b),profiles[1]);
+  const switched=await cookie(login(1,a));
+  assert.equal(await read(a),null);
+  assert.deepEqual(await read(switched),profiles[1]);
+  assert.equal((await send(path+"logout",switched,{})).status,200);
+  assert.equal(await read(switched),null);
+  assert.deepEqual(await read(b),profiles[1]);
 });

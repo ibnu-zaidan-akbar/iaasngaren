@@ -1,25 +1,20 @@
-# Autentikasi Team
+# Team
 
-Halaman / dan /team tetap publik. Cookie HttpOnly dibatasi ke /api/team sehingga halaman dan Server Components tidak membaca sesi. UI mendatang perlu membaca sesi melalui endpoint same-origin.
+Scrapbook dan halaman Team tetap publik. Belum ada perubahan frontend. Siapa pun yang mengetahui kode bersama dapat memilih profil aktif mana pun. Nama profil dapat dibaca publik untuk dropdown. Gunakan nama panggilan bila perlu.
 
-## Setup
+## Persiapan
 
-1. Setelah migration 001, jalankan supabase/migrations/003_guestbook_auth.sql satu kali di SQL Editor. Migration 002 untuk media terpisah. Tabel public.guestbook_members otomatis memuat pengguna Google yang sudah ada. Periksa daftar ini sebelum peluncuran. Set active=false melalui Table Editor untuk mencabut akses anggota.
-2. Gunakan SUPABASE_URL dan SUPABASE_PUBLISHABLE_KEY yang sudah ada. Isi GUESTBOOK_ORIGIN=http://localhost:3000 untuk lokal, serta origin HTTPS yang tepat tanpa slash akhir di production. Restart setelah mengubah environment.
-3. Di Google Cloud buat OAuth client Web application. Gunakan callback dari Supabase Authentication > Providers > Google sebagai Authorized redirect URI Google, biasanya https://PROJECT_REF.supabase.co/auth/v1/callback. Isi Client ID dan Client Secret di Supabase saja. Gunakan akun uji jika aplikasi Google masih dalam mode pengujian.
-4. Di Supabase Authentication > URL Configuration tambahkan http://localhost:3000/api/team/auth/callback dan URL HTTPS produksi dengan path yang sama ke Redirect URLs. Periksa Site URL sebelum peluncuran.
-5. Untuk proyek khusus Ngaren, nonaktifkan provider lain yang tidak digunakan setelah meninjau dampak pada akun lama. Gunakan Allow new users to sign up hanya selama pendaftaran. Pengaturan ini berlaku satu proyek. Semua pendaftar baru lewat Google selama periode itu otomatis menjadi anggota. Tutup pendaftaran dan periksa akun sebelum memberi fitur sensitif.
-6. Uji login dari localhost dengan POST form navigasi browser ke /api/team/auth/google. Setelah callback, buka /api/team/auth/session. Uji logout dengan POST same-origin. Uji akun lama dan akun baru setelah pendaftaran ditutup.
+1. Gunakan Node 24 dan npm ci. Jalankan supabase/migrations/004_team_profiles.sql sekali di SQL Editor setelah migrasi 001. Migrasi 004 menghentikan trigger pendaftaran Google lama jika ada, tanpa menghapus pengguna lama. Tidak perlu menjalankan ulang migrasi sebelumnya.
+2. Di Table Editor, ubah display_name pada 15 baris public.team_profiles. Tambah baris bila perlu. Set active=false pada profil yang tidak digunakan untuk mencabut seluruh sesinya. ID dibuat otomatis.
+3. Di .env.local gunakan SUPABASE_URL dan SUPABASE_SECRET_KEY (sb_secret_) serta GUESTBOOK_ORIGIN=http://localhost:3000 dan TEAM_ACCESS_CODE berisi kode acak panjang 16–64 karakter alfanumerik. Jangan gunakan kredensial lain sebagai kode. Restart server. Pada deployment gunakan origin HTTPS tanpa slash akhir dan atur rahasia melalui environment server. Jangan gunakan NEXT_PUBLIC_ atau membagikan secret key. Rotasi kode membatalkan sesi lama, jangan gunakan lagi kode yang lama.
+4. npm run build lalu node --test tests/auth.integration.mjs tests/*.test.mjs. Tes memakai simulasi database. Uji koneksi asli dengan membuka /api/team/profiles. Respons 503 menandakan konfigurasi atau akses database perlu diperiksa.
 
-## Kontrak backend
+## Kontrak untuk frontend nanti
 
-- POST /api/team/auth/google memulai Google OAuth PKCE melalui redirect 303. Gunakan form, bukan fetch lintas origin.
-- GET /api/team/auth/callback menukar kode, memeriksa keanggotaan lalu kembali ke /team. Jika ditolak akan kembali dengan ?auth=failed.
-- GET /api/team/auth/session mengembalikan authenticated dan member (id serta display_name), atau false dan null untuk akses publik. Respons 503 menandakan konfigurasi atau layanan bermasalah.
-- POST /api/team/auth/logout menutup sesi lokal. Kedua POST membutuhkan Origin sesuai GUESTBOOK_ORIGIN.
-- Untuk API tulis mendatang gunakan withAuth dan membership di server. Tolak akses jika hasilnya null. Gunakan kebijakan RLS pada tabel pesan sebelum mengaktifkan CRUD. active=false mencabut hak di aplikasi, bukan menghapus akun Auth.
-- Tidak ada perubahan UI atau download scrapbook di tahap ini.
-
-## Uji lokal
-
-Jalankan npm ci, npm run build, lalu node --test tests/auth.integration.mjs. Tes menggunakan server Supabase simulasi. Jalankan node --test tests/*.test.mjs untuk regresi buku dan media.
+- GET /api/team/profiles mengembalikan profiles berisi id dan display_name yang aktif.
+- POST /api/team/auth/login dengan JSON berisi profileId dan code. Gunakan permintaan same-origin. Berhasil mengembalikan authenticated dan member serta mengganti sesi browser ini. Kode salah 401, input tidak valid 400, delapan kegagalan per profil memblokir percobaan selanjutnya sampai jendela 10 menit berakhir (429).
+- GET /api/team/auth/session mengembalikan authenticated dan member atau false dan null. Cookie HttpOnly hanya berlaku untuk /api/team selama tujuh hari. Sesi lain tidak ikut keluar saat pindah profil.
+- POST /api/team/auth/logout mencabut sesi perangkat ini. POST lintas origin ditolak.
+- API konten mendatang harus memanggil membership(request) di dalam withTeam dan memakai ID hasil verifikasi untuk kepemilikan konten. Jangan percaya ID pemilik dari input. Tidak ada JWT Supabase Auth atau auth.uid() untuk sesi ini. Jangan memberi akses tulis langsung ke anon.
+- Hanya hash token yang disimpan di ngaren_private. Pembersihan sesi kedaluwarsa dilakukan saat login berhasil. Status aktif diperiksa setiap kali sesi dibaca.
+- Route Google lama dihapus. Pengaturan provider dan pendaftaran di Supabase Auth terpisah dari sistem Team ini.
