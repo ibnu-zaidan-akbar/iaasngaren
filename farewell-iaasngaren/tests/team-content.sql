@@ -43,6 +43,12 @@ begin
   assert public.team_content('list')->'items'='[]'::jsonb;
   for i in 1..4 loop perform public.team_content('reserve',x); end loop;
   assert public.team_content('reserve',x)->>'error'='try_later';
+  assert public.team_cleanup(w)='[]'::jsonb;
+  v := (public.team_content('reserve',y)->>'ticket')::uuid;
+  update ngaren_private.team_uploads set created_at=now()-interval '3 hours' where id=v;
+  assert public.team_cleanup()=jsonb_build_array(v);
+  assert public.team_content('verify',y,ticket=>v)->>'error'='invalid_ticket';
+  assert public.team_cleanup(v)='[]'::jsonb;
   update public.team_profiles set active=false where id=a;
   assert public.team_content('mine',x)->>'error'='unauthorized';
 end;

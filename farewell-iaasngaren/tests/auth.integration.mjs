@@ -9,7 +9,7 @@ test("Team login, profile isolation, switching, logout and public pages", async 
   const path = "/api/team/auth/";
   const profiles = [1,2].map(i=>({id:"00000000-0000-0000-0000-00000000000"+i,display_name:"Test "+i}));
   const sessions = new Map();
-  const code = "group-test-only";
+  const code = "group-test-only!";
   let calls = 0;
   const ticket = "00000000-0000-4000-8000-000000000001";
   let saved;
@@ -25,6 +25,10 @@ test("Team login, profile isolation, switching, logout and public pages", async 
     for await (const chunk of req) raw+=chunk;
     assert.ok(!raw.includes(code));
     const b=JSON.parse(raw);
+    if(req.url==="/rest/v1/rpc/team_cleanup"){
+      assert.deepEqual(b,{removed:null});
+      return res.end("[]");
+    }
     if(req.url==="/rest/v1/rpc/team_content"){
       const send=value=>res.end(JSON.stringify(value));
       if(b.op==="list")return send({items:[]});
@@ -60,6 +64,25 @@ test("Team login, profile isolation, switching, logout and public pages", async 
   });
   for(const url of ["/","/team"]) assert.equal((await send(url)).status,200);
   assert.equal(calls,0);
+  await t.test("Cleanup requires a separate scheduler secret and ignores caller targets",async()=>{
+    const cron=token=>fetch(base+"/api/cron/team-cleanup?ticket="+ticket,{
+      headers:{authorization:"Bearer "+token}
+    });
+    process.env.CRON_SECRET=code;
+    assert.equal((await cron(code)).status,503);
+    process.env.CRON_SECRET="test-schedule-only";
+    assert.equal((await cron(code)).status,401);
+    assert.equal(calls,0);
+    const response=await cron(process.env.CRON_SECRET);
+    assert.equal(response.status,200);
+    assert.deepEqual(await response.json(),{removed:0,failed:0,remaining:0});
+    assert.equal(calls,1);
+  });
+  for (const invalid of [code.slice(1), "a".repeat(65), " ".repeat(16)]) {
+    process.env.TEAM_ACCESS_CODE=invalid;
+    assert.equal((await send("/api/team/profiles")).status,503);
+  }
+  process.env.TEAM_ACCESS_CODE=code;
   assert.deepEqual((await (await send("/api/team/profiles")).json()).profiles,profiles);
   const login=(i,cookie="",input=code)=>send(path+"login",cookie,{profileId:profiles[i].id,code:input});
   const read=async cookie=>(await (await send(path+"session",cookie)).json()).member;
