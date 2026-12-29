@@ -42,22 +42,30 @@ function Seal({ member, portrait }: { member: Member; portrait?: string }) {
   </span>;
 }
 
-export function Envelope({ member, portrait, read, open }: {
-  member: Member; portrait?: string; read: boolean; open: () => void;
-}) {
+type Props = { member: Member; portrait?: string; read: boolean } & (
+  | { open: (source: HTMLButtonElement) => void; children?: never }
+  | { open?: never; children: React.ReactNode }
+);
+
+export function Envelope({ member, portrait, read, open, children }: Props) {
   // Keep decorations attached to their sender when another letter is published.
   const index = member.sample ?? (parseInt(member.id.slice(0, 8), 16) || 0) % designs.length;
   const [art, corner] = designs[index];
-  return <button type="button" className={s.letter} onClick={open} data-paper={index % 5}>
-    <span className={s.pocket} aria-hidden="true" />
-    <span className={s.flap} aria-hidden="true" />
+  const seal = <Seal member={member} portrait={portrait} />;
+  const contents = <>
+    {!open && children}
+    <span className={s.face} aria-hidden="true"><span className={s.pocket} /></span>
+    <span className={s.hinge} aria-hidden="true">
+      <span className={s.flap} />
+      {!open && <span className={s.upperSeal}>{seal}</span>}
+    </span>
     <svg aria-hidden="true" className={s.sketch} data-corner={member.display_name.length > 10 && corner.startsWith("b") ? "tl" : corner} viewBox="0 0 88 60">
       <path d={sketches[art]} />
       {art === "plane" && <path strokeDasharray="4 5" d="M1 54Q30 58 25 42T16 42Q18 57 41 41" />}
     </svg>
     {index % 5 === 2 ? <span aria-hidden="true" className={s.pressed} /> :
      index % 5 === 0 && index !== 0 ? <span aria-hidden="true" className={s.tape} /> : null}
-    <Seal member={member} portrait={portrait} />
+    {open ? seal : <span className={s.lowerSeal}>{seal}</span>}
     <b>{member.display_name}</b>
     {read && <>
       <span className={s.torn} aria-hidden="true" />
@@ -66,5 +74,8 @@ export function Envelope({ member, portrait, read, open }: {
       </svg>
       <span className="sr-only">Sudah dibaca</span>
     </>}
-  </button>;
+  </>;
+  return open ? <button type="button" aria-haspopup="dialog" className={s.letter}
+    onClick={e => open(e.currentTarget)} data-paper={index % 5}>{contents}</button> :
+    <div className={s.letter} data-paper={index % 5}>{contents}</div>;
 }

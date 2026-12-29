@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { months as monthNames } from "../_components/book";
 import type { Photo } from "../_components/photos";
 import { usePhotoSource } from "../_components/usePhotoSource";
+import { LetterReader } from "./LetterReader";
 import { Envelope, type Member } from "./Envelope";
 import s from "./team.module.css";
 
@@ -64,6 +65,7 @@ async function publicLetters(signal: AbortSignal): Promise<Entry[]> {
 export function Letters({ portraits }: { portraits: Record<string, string> }) {
   const [members, setMembers] = useState<Member[] | null>(null);
   const [selected, select] = useState<Member | null>(null);
+  const [origin, setOrigin] = useState<{ button: HTMLButtonElement; read: boolean } | null>(null);
   const [items, setItems] = useState<Entry[] | null>(null);
   const [error, setError] = useState(false);
   const [read, setRead] = useState<Set<string>>(new Set());
@@ -75,31 +77,57 @@ export function Letters({ portraits }: { portraits: Record<string, string> }) {
     const { signal } = controller;
     publicLetters(signal).then(entries => {
       if (signal.aborted) return;
+      if (selected) {
+        setItems(entries.filter(entry => entry.profileId === selected.id));
+        return;
+      }
       const senders = new Map<string, Member>();
       for (const entry of entries) {
         if (!entry.url && !entry.message?.trim()) continue;
         senders.set(entry.profileId, { id: entry.profileId, display_name: entry.displayName, sample: entry.sample });
       }
       setMembers([...senders.values()]);
-      if (selected) setItems(entries.filter(entry => entry.profileId === selected.id));
-      const opened = selected && senders.has(selected.id) ? selected.id : null;
       const stored = new Set<string>();
       try {
         for (const id of senders.keys()) {
           if (localStorage.getItem("ngaren:letter:" + id) === "1") stored.add(id);
         }
-        if (opened) localStorage.setItem("ngaren:letter:" + opened, "1");
       } catch {
         // Private browsing may block storage. Keep read markers in memory.
       }
-      setRead(previous => {
-        const next = new Set([...previous, ...stored]);
-        if (opened) next.add(opened);
-        return next;
-      });
+      if (stored.size) setRead(previous => new Set([...previous, ...stored]));
     }).catch(() => { if (!signal.aborted) setError(true); });
     return () => controller.abort();
   }, [selected, retry]);
+
+  function markRead(id: string) {
+    try { localStorage.setItem("ngaren:letter:" + id, "1"); } catch { /* Session only. */ }
+    setRead(previous => previous.has(id) ? previous : new Set(previous).add(id));
+  }
+
+  function show(member: Member, button: HTMLButtonElement) {
+    setOrigin({ button, read: read.has(member.id) });
+    setError(false);
+    setItems(null);
+    select(member);
+  }
+
+  function finish(step: number) {
+    if (step && members && origin) {
+      const index = (members.findIndex(m => m.id === selected?.id) + step + members.length) % members.length;
+      const button = origin.button.parentElement?.querySelectorAll("button")[index];
+      if (button) {
+        const rect = button.getBoundingClientRect();
+        if (rect.top < 0 || rect.bottom > window.innerHeight)
+          button.scrollIntoView({ behavior: "instant", block: "center" });
+        show(members[index], button);
+        return;
+      }
+    }
+    setOrigin(null);
+    setError(false);
+    select(null);
+  }
 
   const retryButton = <button className={s.retry} onClick={() => {
     setError(false);
@@ -112,16 +140,16 @@ export function Letters({ portraits }: { portraits: Record<string, string> }) {
     <p>{error && !selected ? retryButton : !members ? "Menyiapkan surat…" : "Pilih amplop untuk membuka cerita."}</p>
     <div className={s.grid}>
       {members?.map(member => <Envelope key={member.id} member={member} read={read.has(member.id)} portrait={portraits[member.id]}
-        open={() => { setError(false); setItems(null); select(member); }} />)}
+        open={button => show(member, button)} />)}
     </div>
-    {selected && <Modal close={() => { setError(false); select(null); }}>
-      <article>
-        <h3>Dari {selected.display_name}</h3>
-        {error ? retryButton : !items ? "Membuka surat…" : !items.length ? "Surat ini belum diterbitkan." : <>
-          {video && <video controls playsInline preload="metadata" src={video.url} />}
-          {text && <p>{text.message}</p>}
-        </>}
-      </article>
-    </Modal>}
+    {selected && origin && <LetterReader key={selected.id} member={selected} source={origin.button}
+      onRead={items?.length ? markRead : undefined} read={origin.read} portrait={portraits[selected.id]} multiple={(members?.length ?? 0) > 1} close={finish}>
+      {error ? retryButton : !items ? "Membuka surat." : !items.length ? "Surat ini belum diterbitkan." : <>
+        {video && <div className={s.film}>
+          <video controls playsInline preload="metadata" src={video.url} />
+        </div>}
+        {text && <p className={s.message}>{text.message}</p>}
+      </>}
+    </LetterReader>}
   </>;
 }
