@@ -6,7 +6,10 @@ export function liftLetter(dialog: HTMLDialogElement, source: HTMLButtonElement,
   const envelope = pick(s.letter);
   const sheet = pick(s.sheet);
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const duration = reduced ? 1 : 1740;
+  const duration = reduced ? 1 : 1840;
+  // Reverse playback must tuck the whole sheet inside before the flap can fold.
+  const flapOpen = .60;
+  const sheetStart = flapOpen + .02;
   const easing = "cubic-bezier(.35,0,.18,1)";
   const animations: Animation[] = [];
   function animate(element: Element, frames: Keyframe[]) {
@@ -32,7 +35,7 @@ export function liftLetter(dialog: HTMLDialogElement, source: HTMLButtonElement,
     return [
       { transform: flyFrom(sourceBox), offset: 0, easing },
       { transform: middle, offset: .29 },
-      { transform: middle, offset: .4, easing },
+      { transform: middle, offset: .48, easing },
       { transform: "translateY(0)", offset: .87 },
     ];
   }
@@ -41,7 +44,7 @@ export function liftLetter(dialog: HTMLDialogElement, source: HTMLButtonElement,
   animate(pick(s.hinge), [
     { transform: "perspective(1100px) rotateX(0deg)", offset: .33, easing: "ease-in" },
     { transform: "perspective(1100px) rotateX(-22deg)", offset: .44, easing },
-    { transform: "perspective(1100px) rotateX(-178deg)", offset: .68 },
+    { transform: "perspective(1100px) rotateX(-178deg)", offset: flapOpen },
     { transform: "perspective(1100px) rotateX(-178deg)" },
   ]);
   animate(pick(s.hinge), [{ zIndex: 4, offset: .51 }, { zIndex: 1, offset: .52 }, { zIndex: 1 }]);
@@ -59,7 +62,7 @@ export function liftLetter(dialog: HTMLDialogElement, source: HTMLButtonElement,
   ]);
   animate(sheet, [
     { transform: "translateY(100%)" },
-    { transform: "translateY(100%)", offset: .53, easing },
+    { transform: "translateY(100%)", offset: sheetStart, easing: "ease-in-out" },
     { transform: "translateY(0)", offset: 1 },
   ]);
   animate(pick(s.controls), [{ opacity: 0 }, { opacity: 0, offset: .8 }, { opacity: 1 }]);
@@ -74,7 +77,7 @@ export function liftLetter(dialog: HTMLDialogElement, source: HTMLButtonElement,
     } catch { /* Storage and audio can be unavailable in private windows. */ }
   }
   const tear = window.setTimeout(() => rustle(1.9), duration * .33);
-  const pull = window.setTimeout(() => rustle(1), duration * .57);
+  const pull = window.setTimeout(() => rustle(1), duration * sheetStart);
   function silence() {
     window.clearTimeout(tear);
     window.clearTimeout(pull);
@@ -88,7 +91,7 @@ export function liftLetter(dialog: HTMLDialogElement, source: HTMLButtonElement,
       closing = true;
       silence();
       dialog.querySelector("video")?.pause();
-      if (Number(clock.currentTime) > duration * .6) rustle(1.3);
+      if (Number(clock.currentTime) > duration * sheetStart) rustle(1.3);
       clock.onfinish = done;
       if (!clock.currentTime || reduced) { done(); return; }
       if (clock.playState === "finished" && clock.effect instanceof KeyframeEffect) {

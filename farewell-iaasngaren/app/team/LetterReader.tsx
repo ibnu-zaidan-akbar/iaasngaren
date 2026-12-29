@@ -49,21 +49,23 @@ export function LetterReader({ member, source, portrait, read, multiple, onRead,
       <Envelope member={member} read={read} portrait={portrait}>
         <div className={s.sleeve}>
           <article className={s.sheet} inert={!opened} tabIndex={0}>
-            <header>
-              <h3>Dari <span>{member.display_name}</span></h3>
-              <svg viewBox="0 0 100 100" className={s.stamp} aria-hidden="true">
-                <circle cx="50" cy="50" r="47"/><circle cx="50" cy="50" r="43"/>
-                <text x="50" y="32">IAAS</text><text x="50" y="49">NGAREN</text>
-                <path d="M17 69 37 55 50 64 60 56 81 72M22 73 37 60 45 67M38 76 61 61 76 75"/>
-              </svg>
-            </header>
-            {children}
-            <footer>
-              <svg aria-hidden="true" viewBox="0 0 110 42">
-                <path d="M2 37 36 5 56 24 71 12 106 39M16 34 36 11 44 24 50 19M45 39 70 17 79 29 82 26 94 37M12 38V21M6 31l6-13 6 13" />
-              </svg>
-              <span>♡</span> {member.display_name}
-            </footer>
+            <div className={s.paper}>
+              <header>
+                <h3>Dari <span>{member.display_name}</span></h3>
+                <svg viewBox="0 0 100 100" className={s.stamp} aria-hidden="true">
+                  <circle cx="50" cy="50" r="47"/><circle cx="50" cy="50" r="43"/>
+                  <text x="50" y="32">IAAS</text><text x="50" y="49">NGAREN</text>
+                  <path d="M17 69 37 55 50 64 60 56 81 72M22 73 37 60 45 67M38 76 61 61 76 75"/>
+                </svg>
+              </header>
+              {children}
+              <footer>
+                <svg aria-hidden="true" viewBox="0 0 110 42">
+                  <path d="M2 37 36 5 56 24 71 12 106 39M16 34 36 11 44 24 50 19M45 39 70 17 79 29 82 26 94 37M12 38V21M6 31l6-13 6 13" />
+                </svg>
+                <span>♡</span> {member.display_name}
+              </footer>
+            </div>
           </article>
         </div>
       </Envelope>
