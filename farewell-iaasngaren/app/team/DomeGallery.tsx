@@ -6,7 +6,7 @@ import type { Photo } from "../_components/photos";
 import { LargePrint, Modal } from "./TeamSections";
 import s from "./dome.module.css";
 
-const step = 12;
+const maxStep = 12;
 const rows = 7;
 const wrap = (n: number, size: number) => ((n % size) + size) % size;
 const clamp = (n: number, limit: number) => Math.max(-limit, Math.min(limit, n));
@@ -14,6 +14,7 @@ const clamp = (n: number, limit: number) => Math.max(-limit, Math.min(limit, n))
 export function DomeGallery({ photos }: { photos: Photo[] }) {
   const stage = useRef<HTMLDivElement>(null);
   const sphere = useRef<HTMLDivElement>(null);
+  const [step, setStep] = useState(maxStep);
   const [column, setColumn] = useState(0);
   const [near, setNear] = useState(false);
   const [selected, select] = useState<number | null>(null);
@@ -30,7 +31,7 @@ export function DomeGallery({ photos }: { photos: Photo[] }) {
     observer.observe(viewport);
 
     let yaw = 0, pitch = 0, speed = 0, last = 0, idleUntil = 0, frame = 0;
-    let center = 0;
+    let center = 0, step = maxStep;
     let active = false;
     let target: number | null = null;
     let drag: { id: number; x: number; y: number; time: number } | null = null;
@@ -41,6 +42,21 @@ export function DomeGallery({ photos }: { photos: Photo[] }) {
       const next = Math.round(yaw / step);
       if (next !== center) { center = next; setColumn(next); }
     }
+    // Four rows plus room for the tilted edges and the top/bottom fade.
+    const size = new ResizeObserver(([entry]) => {
+      const { width, height } = entry.contentRect;
+      if (!width || !height) return;
+      const radius = Math.max(width * .86, height * 1.44);
+      viewport.style.setProperty("--radius", radius + "px");
+      const next = Math.min(maxStep, 17.2 * height / radius);
+      yaw *= next / step;
+      pitch *= next / step;
+      if (target !== null) target *= next / step;
+      step = next;
+      setStep(next);
+      draw();
+    });
+    size.observe(viewport);
     function animate(now: number) {
       const dt = Math.min(40, now - last);
       last = now;
@@ -92,7 +108,7 @@ export function DomeGallery({ photos }: { photos: Photo[] }) {
       dragged.current = true;
       const factor = 57.3 / world.offsetWidth;
       yaw -= dx * factor;
-      if (e.pointerType !== "touch") pitch = clamp(pitch + dy * factor, 19);
+      if (e.pointerType !== "touch") pitch = clamp(pitch + dy * factor, step);
       speed = clamp(-dx * factor / Math.max(e.timeStamp - drag.time, 8), .11);
       drag = { id: e.pointerId, x: e.clientX, y: e.clientY, time: e.timeStamp };
       draw();
@@ -110,6 +126,7 @@ export function DomeGallery({ photos }: { photos: Photo[] }) {
     window.addEventListener("pointercancel", release);
     return () => {
       observer.disconnect();
+      size.disconnect();
       visibility.disconnect();
       cancelAnimationFrame(frame);
       preference.removeEventListener("change", wake);
@@ -122,11 +139,12 @@ export function DomeGallery({ photos }: { photos: Photo[] }) {
 
   // Recycle only columns beyond the viewport. Indexing continues past a full turn.
   const tiles = [];
-  if (near) for (let x = column - 5; x <= column + 5; x++) {
+  const reach = Math.ceil(46 / step) + 1;
+  if (near) for (let x = column - reach; x <= column + reach; x++) {
     for (let row = -Math.floor(rows / 2); row <= Math.floor(rows / 2); row++) {
       const index = wrap(rows * x + row, photos.length);
       const photo = photos[index];
-      const tilt = (row + (x % 2 ? .34 : 0)) * 8.8;
+      const tilt = (row - .5 + (x % 2 ? .14 : -.14)) * step * .735;
       const transform = "rotateY(" + x * step + "deg) rotateX(" + tilt +
         "deg) translateZ(var(--radius)) rotate(" + ((index * 7) % 5 - 2) + "deg)";
       tiles.push(<button key={x + "/" + row} className={s.tile} style={{ transform }}
@@ -164,7 +182,7 @@ export function DomeGallery({ photos }: { photos: Photo[] }) {
           select(wrap(rows * column, photos.length));
         }
       }}>
-      <div className={s.sphere} ref={sphere}>{tiles}</div>
+      <div className={s.sphere} ref={sphere} style={{ "--tile": "calc(var(--radius) * " + step * .0153 + ")" } as React.CSSProperties}>{tiles}</div>
     </div>
     {opened && <Modal close={() => select(null)}>
       <LargePrint expanded key={selected} photo={photos[selected]} />

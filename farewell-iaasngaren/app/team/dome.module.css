@@ -1,6 +1,5 @@
 .dome {
-  --radius:max(570px,86vw,min(78svh,650px));
-  --tile:calc(var(--radius) * .184);
+  --radius:86vw;
   color:#f9e4c4;width:100%;min-height:0;display:grid;grid-template-rows:auto minmax(0,1fr);
 }
 .dome p {font-size:clamp(14px,1.32vw,19px);padding-inline:20px;text-wrap:balance}
@@ -8,7 +7,7 @@
   position:relative;overflow:hidden;min-height:0;
   perspective:calc(var(--radius) * 1.75);
   touch-action:pan-y pinch-zoom;user-select:none;cursor:grab;
-  mask-image:linear-gradient(transparent,#000 15% 85%,transparent);
+  mask-image:linear-gradient(transparent,#000 8% 92%,transparent);
   margin:clamp(6px,1.6svh,16px) 0 0;
 }
 .stage:focus-visible {outline:2px solid #ffdda6;outline-offset:-3px}
@@ -24,7 +23,7 @@
   color:#42261b;backface-visibility:hidden;
 }
 .tile img {width:100%;height:80%;object-fit:cover;pointer-events:none}
-.tile span {display:block;font:600 max(12px,calc(.087 * var(--tile)))/1.24 var(--hand);pointer-events:none}
+.tile span {display:block;font:600 min(15px,calc(.103 * var(--tile)))/1.24 var(--hand);pointer-events:none}
 .stage:active,.stage:active .tile {cursor:grabbing}
 @media(hover:hover) {
   .tile:hover {box-shadow:0 0 0 2px #fff4d5,0 6px 18px #120400ab}
@@ -35,16 +34,16 @@
 }
 .dome dialog::backdrop {background:#170b06cc}
 .dome dialog figure {
-  --max-width:calc(96vw - 2 * var(--edge));
-  --max-height:calc(95dvh - 2 * var(--edge));
-  width:min-content;
+  --max-width:calc(92vw - 2 * var(--edge));
+  --max-height:calc(88dvh - 2 * var(--edge));
+  display:flex;flex-direction:column;align-items:center;width:min-content;max-height:88dvh;
 }
 .dome dialog figure:has(figcaption) {
-  --max-width:calc(93vw - 2 * var(--edge));
-  --max-height:calc(95dvh - 2 * var(--edge) - 2.8rem);
+  --max-width:calc(90vw - 2 * var(--edge));
+  --max-height:calc(87dvh - 2 * var(--edge) - 3rem);
 }
-.dome dialog img {display:block;max-width:none;height:auto;max-height:var(--max-height);object-fit:contain}
-.dome dialog figcaption {font-size:clamp(21px,3.6dvh,32px);line-height:1.15;padding-top:6px;max-height:2.8rem;overflow:auto}
+.dome dialog img {display:block;min-height:0;max-width:none;height:auto;max-height:var(--max-height);object-fit:contain}
+.dome dialog figcaption {flex:none;width:100%;font-size:clamp(18px,3.2dvh,29px);line-height:1.2;padding:7px 0 2px;overflow-wrap:anywhere;text-wrap:balance}
 .dome dialog > button {position:fixed;top:1.5dvh;right:1.5vw;z-index:2}
 @media(prefers-reduced-motion:no-preference){
   .dome dialog[open] {animation:unfold .24s ease-out}
