@@ -1,25 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { api, checkProfile, mine, session, SessionChanged, uploadVideo,
+import { api, mine, session, SessionChanged, uploadVideo,
   type Kind, type Post, type Profile } from "./memberApi";
 import s from "./member.module.css";
 
-export function MemberButton() {
-  const [open, setOpen] = useState(false);
-  return <>
-    <button className={s.profile} aria-label="Profil anggota" aria-haspopup="dialog"
-      onClick={() => setOpen(true)}>
-      <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2">
-        <circle cx="16" cy="11" r="5"/>
-        <path d="M6 26c0-11 20-11 20 0" strokeLinecap="round"/>
-      </svg>
-    </button>
-    {open && <MemberEditor close={() => setOpen(false)} />}
-  </>;
-}
-
-function MemberEditor({ close }: { close: () => void }) {
+export default function MemberEditor({ close }: { close: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [member, setMember] = useState<Profile | null>(null);
@@ -150,17 +136,15 @@ function MemberEditor({ close }: { close: () => void }) {
         !window.confirm(label + " yang terbit akan digantikan oleh draf dan tidak terlihat oleh publik. Lanjutkan?")) return;
     if (action === "save" && !writing && video && post && !window.confirm("Ganti video lama dengan video ini?")) return;
     void run("Menyimpan...", async () => {
-      await checkProfile(member);
       if (action !== "save") {
-        await api("content", deleting ? { action, kind } : { action, kind, published });
+        await api("content", deleting ? { action, kind } : { action, kind, published }, member);
       } else if (writing) {
-        await api("content", { action, message: message.trim(), published });
+        await api("content", { action, message: message.trim(), published }, member);
       } else {
         if (!video || !validated) return;
         setStatus("Mengunggah video...");
-        const ticket = await uploadVideo(video.file, n => setStatus(n < 100 ? "Mengunggah " + n + "%" : "Memproses video..."));
-        await checkProfile(member);
-        await api("content", { action: "finish", ticket, published });
+        const ticket = await uploadVideo(member, video.file, n => setStatus(n < 100 ? "Mengunggah " + n + "%" : "Memproses video..."));
+        await api("content", { action: "finish", ticket, published }, member);
       }
       window.dispatchEvent(new Event("ngaren:letters-changed"));
       const updated = await mine(member);

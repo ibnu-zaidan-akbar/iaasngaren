@@ -2,7 +2,7 @@ import Link from "next/link";
 import "@fontsource/caveat/latin-600.css";
 import { readCatalog } from "../_components/catalog";
 import { Letters, Prints } from "./TeamSections";
-import { MemberButton } from "./MemberEditor";
+import { MemberButton } from "./MemberButton";
 import { DomeGallery } from "./DomeGallery";
 import { galleryPhotos } from "./galleryPhotos";
 import portraits from "./portraits.json";

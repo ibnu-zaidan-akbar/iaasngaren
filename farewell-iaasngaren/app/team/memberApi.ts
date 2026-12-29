@@ -6,10 +6,10 @@ export class SessionChanged extends Error {
   constructor() { super("Sesi berakhir atau profil berubah. Masuk lagi untuk melanjutkan."); }
 }
 
-export async function api<T>(path: string, body?: object): Promise<T> {
+export async function api<T>(path: string, body?: object, profile?: Profile): Promise<T> {
   const res = await fetch("/api/team/" + path, {
     method: body ? "POST" : "GET", cache: "no-store",
-    headers: body ? { "Content-Type": "application/json" } : undefined,
+    headers: body ? { "Content-Type": "application/json", ...(profile && { "X-Team-Profile": profile.id }) } : undefined,
     body: body ? JSON.stringify(body) : undefined,
     signal: AbortSignal.timeout(45000),
   }).catch(() => { throw Error("Koneksi terputus. Periksa kembali suratmu sebelum mencoba lagi."); });
@@ -34,10 +34,6 @@ export async function session() {
   return (await api<{ member: Profile | null }>("auth/session")).member;
 }
 
-export async function checkProfile(profile: Profile) {
-  if ((await session())?.id !== profile.id) throw new SessionChanged();
-}
-
 export async function mine(profile: Profile) {
   const { items } = await api<{ items: Post[] }>("content?scope=mine");
   if (items.some(item => item.profileId !== profile.id)) throw new SessionChanged();
@@ -45,8 +41,8 @@ export async function mine(profile: Profile) {
 }
 
 type Ticket = { ticket: string; url: string; fields: Record<string, string | number> };
-export async function uploadVideo(file: File, progress: (value: number) => void) {
-  const { ticket, url, fields } = await api<Ticket>("content", { action: "reserve", bytes: file.size });
+export async function uploadVideo(profile: Profile, file: File, progress: (value: number) => void) {
+  const { ticket, url, fields } = await api<Ticket>("content", { action: "reserve", bytes: file.size }, profile);
   const form = new FormData();
   for (const [key, value] of Object.entries(fields)) form.append(key, String(value));
   form.append("file", file);

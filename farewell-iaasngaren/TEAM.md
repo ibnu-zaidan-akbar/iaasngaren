@@ -4,6 +4,10 @@ Jalankan 005_team_content.sql satu kali setelah 004 di Supabase SQL Editor. Tida
 
 ## API
 
+Grid meminta GET /api/team/content?view=senders untuk nama dan ID pengirim unik. Saat surat dibuka, GET /api/team/content?profile=UUID mengirim isi publik untuk satu anggota. Penyaringan dilakukan oleh server Next.js setelah membaca daftar publik dari Supabase. Tombol muat ulang video meminta ulang isi surat dan tautan pemutaran.
+
+Editor mengirim X-Team-Profile pada setiap POST konten. Server menolak permintaan jika profil tersebut berbeda dari sesi pada cookie permintaan. Identitas tetap berasal dari sesi. Pemeriksaan ini mencegah salah simpan saat berganti profil di tab lain, tanpa mengunci penggunaan beberapa perangkat.
+
 GET /api/team/content menampilkan items yang sudah dipublikasikan oleh profil aktif. GET /api/team/content?scope=mine memerlukan cookie Team dan mengembalikan seluruh konten profil itu termasuk draft. Teks adalah plain text, render sebagai teks biasa. URL video bertanda tangan berlaku 10 menit. Ambil ulang data jika tautan kedaluwarsa. Setelah pembatalan publikasi, tautan yang sudah diterima orang lain bisa dipakai hingga kedaluwarsa. Siapa pun yang memegang kode bersama dapat masuk sebagai profil mana pun.
 
 POST /api/team/content memakai JSON, Origin yang sesuai dan cookie Team. Server mengambil identitas dari sesi. Payload berikut adalah contoh terpisah.

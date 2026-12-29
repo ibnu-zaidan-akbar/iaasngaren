@@ -7,13 +7,14 @@ import { LargePrint, Modal } from "./TeamSections";
 import s from "./dome.module.css";
 
 const maxStep = 12;
-const rows = 7;
+const rows = 4;
 const wrap = (n: number, size: number) => ((n % size) + size) % size;
 const clamp = (n: number, limit: number) => Math.max(-limit, Math.min(limit, n));
 
 export function DomeGallery({ photos }: { photos: Photo[] }) {
   const stage = useRef<HTMLDivElement>(null);
   const sphere = useRef<HTMLDivElement>(null);
+  const [span, setSpan] = useState(46);
   const [step, setStep] = useState(maxStep);
   const [column, setColumn] = useState(0);
   const [near, setNear] = useState(false);
@@ -32,7 +33,7 @@ export function DomeGallery({ photos }: { photos: Photo[] }) {
 
     let yaw = 0, pitch = 0, speed = 0, last = 0, idleUntil = 0, frame = 0;
     let center = 0, step = maxStep;
-    let active = false;
+    let active = false, visible = false;
     let target: number | null = null;
     let drag: { id: number; x: number; y: number; time: number } | null = null;
 
@@ -53,6 +54,7 @@ export function DomeGallery({ photos }: { photos: Photo[] }) {
       pitch *= next / step;
       if (target !== null) target *= next / step;
       step = next;
+      setSpan(Math.min(46, Math.ceil(Math.asin(Math.min(1, width / (2 * radius))) * 57.3)));
       setStep(next);
       draw();
     });
@@ -60,7 +62,7 @@ export function DomeGallery({ photos }: { photos: Photo[] }) {
     function animate(now: number) {
       const dt = Math.min(40, now - last);
       last = now;
-      if (!drag && !document.querySelector("dialog[open]")) {
+      if (!drag) {
         const before = yaw;
         if (target !== null) {
           yaw += (target - yaw) * (preference.matches ? 1 : 1 - Math.exp(-dt / 100));
@@ -80,11 +82,18 @@ export function DomeGallery({ photos }: { photos: Photo[] }) {
     function wake() {
       if (active && !frame) { last = performance.now(); frame = requestAnimationFrame(animate); }
     }
-    const visibility = new IntersectionObserver(([entry]) => {
-      active = entry.isIntersecting;
+    function syncMotion() {
+      active = visible && !document.hidden && !document.querySelector("dialog[open]");
       if (active) wake();
       else { cancelAnimationFrame(frame); frame = 0; }
+    }
+    const visibility = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      syncMotion();
     });
+    const dialogs = new MutationObserver(syncMotion);
+    dialogs.observe(document.body, { subtree: true, attributeFilter: ["open"] });
+    document.addEventListener("visibilitychange", syncMotion);
     preference.addEventListener("change", wake);
     visibility.observe(viewport);
     move.current = direction => {
@@ -128,6 +137,8 @@ export function DomeGallery({ photos }: { photos: Photo[] }) {
       observer.disconnect();
       size.disconnect();
       visibility.disconnect();
+      dialogs.disconnect();
+      document.removeEventListener("visibilitychange", syncMotion);
       cancelAnimationFrame(frame);
       preference.removeEventListener("change", wake);
       viewport.removeEventListener("pointerdown", down);
@@ -139,10 +150,13 @@ export function DomeGallery({ photos }: { photos: Photo[] }) {
 
   // Recycle only columns beyond the viewport. Indexing continues past a full turn.
   const tiles = [];
-  const reach = Math.ceil(46 / step) + 1;
+  const reach = Math.ceil(span / step) + 2;
   if (near) for (let x = column - reach; x <= column + reach; x++) {
-    for (let row = -Math.floor(rows / 2); row <= Math.floor(rows / 2); row++) {
-      const index = wrap(rows * x + row, photos.length);
+    // The four central rows must cover the collection without vertical dragging.
+    // Put the extra edge tiles half a collection away from their neighbours.
+    for (let row = -3; row <= 3; row++) {
+      const edge = row < -1 || row > 2;
+      const index = wrap(rows * x + row + (edge ? Math.floor(photos.length / 2) : 0), photos.length);
       const photo = photos[index];
       const tilt = (row - .5 + (x % 2 ? .14 : -.14)) * step * .735;
       const transform = "rotateY(" + x * step + "deg) rotateX(" + tilt +

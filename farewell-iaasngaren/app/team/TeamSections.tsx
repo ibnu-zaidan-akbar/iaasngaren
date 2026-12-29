@@ -51,18 +51,22 @@ export function Prints({ photos }: { photos: Photo[] }) {
 
 type Entry = { profileId: string; displayName: string; sample?: number; message?: string; url?: string };
 
-async function publicLetters(signal: AbortSignal): Promise<Entry[]> {
+async function publicLetters(signal: AbortSignal, profile?: string): Promise<Entry[]> {
   if (process.env.NODE_ENV === "development") {
     const count = new URLSearchParams(window.location.search).get("preview");
+    if (profile === "preview-0" && !count) {
+      const { sampleLetters } = await import("./preview");
+      return sampleLetters(1);
+    }
     if (count && /^(?:[1-9]|1[0-5])$/.test(count)) {
       const { sampleLetters } = await import("./preview");
       return sampleLetters(Number(count));
     }
   }
-  const response = await fetch("/api/team/content", { signal, cache: "no-store" });
+  const response = await fetch("/api/team/content?" + (profile ? "profile=" + encodeURIComponent(profile) : "view=senders"), { signal, cache: "no-store" });
   if (!response.ok) throw Error();
   const { items }: { items: Entry[] } = await response.json();
-  if (process.env.NODE_ENV === "development" && items.length === 0 &&
+  if (!profile && process.env.NODE_ENV === "development" && items.length === 0 &&
       !new URLSearchParams(window.location.search).has("preview")) {
     const { sampleLetters } = await import("./preview");
     return sampleLetters(1);
@@ -77,6 +81,8 @@ export function Letters({ portraits }: { portraits: Record<string, string> }) {
   const [items, setItems] = useState<Entry[] | null>(null);
   const [error, setError] = useState(false);
   const [read, setRead] = useState<Set<string>>(new Set());
+  const [videoError, setVideoError] = useState(false);
+  const [reload, setReload] = useState(0);
   const [retry, setRetry] = useState(0);
 
   useEffect(() => {
@@ -85,19 +91,24 @@ export function Letters({ portraits }: { portraits: Record<string, string> }) {
     return () => window.removeEventListener("ngaren:letters-changed", refresh);
   }, []);
 
-  // Only load public data. Video links expire, so fetch them when opening a letter.
+  // Only request a playback URL for the open letter. Closing needs no additional fetch.
+  useEffect(() => {
+    if (!selected) return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    publicLetters(signal, selected.id).then(entries => {
+      if (!signal.aborted) setItems(entries.filter(entry => entry.profileId === selected.id));
+    }).catch(() => { if (!signal.aborted) setError(true); });
+    return () => controller.abort();
+  }, [selected, reload]);
+
   useEffect(() => {
     const controller = new AbortController();
     const { signal } = controller;
     publicLetters(signal).then(entries => {
       if (signal.aborted) return;
-      if (selected) {
-        setItems(entries.filter(entry => entry.profileId === selected.id));
-        return;
-      }
       const senders = new Map<string, Member>();
       for (const entry of entries) {
-        if (!entry.url && !entry.message?.trim()) continue;
         senders.set(entry.profileId, { id: entry.profileId, display_name: entry.displayName, sample: entry.sample });
       }
       setMembers([...senders.values()]);
@@ -112,7 +123,7 @@ export function Letters({ portraits }: { portraits: Record<string, string> }) {
       if (stored.size) setRead(previous => new Set([...previous, ...stored]));
     }).catch(() => { if (!signal.aborted) setError(true); });
     return () => controller.abort();
-  }, [selected, retry]);
+  }, [retry]);
 
   function markRead(id: string) {
     try { localStorage.setItem("ngaren:letter:" + id, "1"); } catch { /* Session only. */ }
@@ -122,6 +133,7 @@ export function Letters({ portraits }: { portraits: Record<string, string> }) {
   function show(member: Member, button: HTMLButtonElement) {
     setOrigin({ button, read: read.has(member.id) });
     setError(false);
+    setVideoError(false);
     setItems(null);
     select(member);
   }
@@ -145,7 +157,8 @@ export function Letters({ portraits }: { portraits: Record<string, string> }) {
 
   const retryButton = <button className={s.retry} onClick={() => {
     setError(false);
-    setRetry(i => i + 1);
+    if (selected) setReload(i => i + 1);
+    else setRetry(i => i + 1);
   }}>Muat ulang surat</button>;
   const video = items?.find(i => i.url);
   const text = items?.find(i => i.message);
@@ -160,7 +173,12 @@ export function Letters({ portraits }: { portraits: Record<string, string> }) {
       onRead={items?.length ? markRead : undefined} read={origin.read} portrait={portraits[selected.id]} multiple={(members?.length ?? 0) > 1} close={finish}>
       {error ? retryButton : !items ? "Membuka surat." : !items.length ? "Surat ini belum diterbitkan." : <>
         {video && <div className={s.film}>
-          <video controls playsInline preload="metadata" src={video.url} />
+          {videoError ? <button className={s.retry} onClick={() => {
+            setVideoError(false);
+            setItems(null);
+            setReload(i => i + 1);
+          }}>Muat ulang video</button> :
+            <video controls playsInline preload="metadata" src={video.url} onError={() => setVideoError(true)} />}
         </div>}
         {text && <p className={s.message}>{text.message}</p>}
       </>}
