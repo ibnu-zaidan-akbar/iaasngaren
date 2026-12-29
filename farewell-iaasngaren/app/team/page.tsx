@@ -5,7 +5,7 @@ import { Letters, Prints } from "./TeamSections";
 import { MemberButton } from "./MemberButton";
 import { DomeGallery } from "./DomeGallery";
 import { galleryPhotos } from "./galleryPhotos";
-import portraits from "./portraits.json";
+import { readTeamMedia } from "./teamMedia";
 import s from "./team.module.css";
 
 export const metadata = { title: "Team · Journey Ngaren" };
@@ -18,13 +18,8 @@ function Stars() {
 }
 
 export default async function Team() {
-  const catalog = await readCatalog();
   const cloud = process.env.CLOUDINARY_CLOUD_NAME;
-  const photos: Record<string, string> = {};
-  for (const [profileId, publicId] of Object.entries<string>(portraits)) {
-    if (cloud && /^[a-zA-Z0-9_-]+$/.test(cloud) && /^ngaren\/portraits\/[a-zA-Z0-9_-]+$/.test(publicId))
-      photos[profileId] = "https://res.cloudinary.com/" + cloud + "/image/upload/c_fill,g_face,w_360,h_360,f_auto,q_auto/" + publicId;
-  }
+  const [catalog, media] = await Promise.all([readCatalog(), readTeamMedia(cloud)]);
   const opening = [catalog[8][3], catalog[9][0], catalog[0][1]];
 
   return <main className={s.team}>
@@ -52,11 +47,11 @@ export default async function Team() {
     </section>
     <section id="surat" aria-labelledby="letters-title" className={s.letters}>
       <h2 id="letters-title">Surat dari Kami</h2>
-      <Letters portraits={photos} />
+      <Letters portraits={media.portraits} />
     </section>
     <section id="galeri" aria-labelledby="gallery-title" className={s.gallery}>
       <h2 id="gallery-title">Potongan Perjalanan</h2>
-      <DomeGallery photos={galleryPhotos(catalog.flat(), cloud)} />
+      <DomeGallery photos={galleryPhotos(catalog.flat(), cloud, media.gallery)} />
     </section>
     <footer className={s.end}>
       <p>Some journeys end,<br />but the memories stay.</p>

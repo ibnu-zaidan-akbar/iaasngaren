@@ -40,15 +40,16 @@ Uji lokal dengan npm run lint, npm run build dan node --test tests/auth.integrat
 
 Saat npm run dev, /team menampilkan satu surat contoh dari Nara jika daftar publik kosong. Buka /team?preview=0 untuk melihat daftar asli atau /team?preview=15#surat untuk meninjau semua amplop contoh. Ubah 15 menjadi angka 1 sampai 15 untuk mencoba jumlah amplop. Mode ini hanya untuk development, memakai nama dan foto fiktif, tanpa menulis ke Supabase. Halaman biasa hanya memuat surat yang sudah dipublikasikan. Status baca tersimpan per browser dan per profil. ID contoh terpisah dari ID asli.
 
-Untuk foto asli, gunakan aset publik Cloudinary dan masukkan pasangan UUID team_profiles dan Public ID di app/team/portraits.json. Contoh format:
+## Foto profil dan Dome Gallery
 
-~~~json
-{
-  "00000000-0000-4000-8000-000000000001": "ngaren/portraits/nara-v1"
-}
-~~~
+Jalankan supabase/migrations/006_team_media.sql satu kali di Supabase SQL Editor setelah 005. Gunakan Table Editor pada schema public dengan akun pemilik proyek. Tidak ada formulir pengelolaan foto bagi anggota. Kunci server tetap memakai SUPABASE_SECRET_KEY.
 
-Gunakan UUID asli dan Public ID tanpa ekstensi, dengan nama berisi huruf, angka, garis bawah atau tanda hubung. Periksa Public ID di detail aset, karena folder saja tidak menetapkan ID. Perubahan file perlu deploy ulang. Profil tanpa foto atau dengan foto yang gagal dimuat memakai inisial.
+1. Upload gambar publik ke Cloudinary. Salin **Public ID** dari detail aset tanpa ekstensi, bukan Display Name, URL atau nama folder. Jika Cloudinary memberikan ID polos seperti foto_123, masukkan persis nilai tersebut. Nama boleh memakai huruf Latin, angka, garis bawah dan tanda hubung, maksimal 120 karakter di luar prefiks.
+2. Untuk segel, edit **team_profiles** pada baris anggota yang sudah ada. Isi portrait_id misalnya ngaren/portraits/ani-v1. Kosongkan dengan NULL untuk kembali ke inisial. Jangan mengganti UUID anggota. Foto hanya diminta untuk profil aktif dengan tulisan atau video publik. Setelah pertama kali terbit, inisial dapat muncul sementara menunggu cache diperbarui.
+3. Untuk koleksi terpisah, tambahkan baris ke **team_gallery**. Biarkan id otomatis. Isi public_id misalnya ngaren/gallery/cipelah-v1 atau ngaren/previews/maret-01-v1. Kolom month wajib diisi 3 sampai 9 (Maret hingga September). Caption opsional maksimal 160 karakter. sort_order terkecil tampil lebih dahulu, nilai bawaan 0. Jika sama, urutannya mengikuti id. visible bernilai true secara default.
+4. Untuk mengganti foto, upload dengan Public ID baru lalu ubah nilainya di tabel. Set visible ke false untuk menyembunyikan satu foto. Menghapus baris tidak menghapus aset Cloudinary. Koleksi yang masih kosong atau seluruhnya disembunyikan memakai kembali katalog scrapbook. Foto yang juga ada di scrapbook tetap bisa muncul lewat katalog tersebut.
+
+Server memeriksa pembaruan melalui cache 60 detik. Jika kunjungan pertama masih menampilkan data lama, tunggu sebentar dan muat ulang. Tidak perlu commit atau deploy ulang untuk perubahan data. Jika migrasi belum dijalankan atau layanan tidak tersedia, halaman tetap memakai inisial dan katalog scrapbook.
 
 ## Editor anggota
 
