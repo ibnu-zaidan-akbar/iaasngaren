@@ -218,8 +218,11 @@
 .reader::backdrop {background:transparent}
 .shade {position:absolute;inset:0;background:#180b07a8}
 .frame {
-  container-type:inline-size;width:min(86vw,84dvh,710px);
-  position:absolute;top:84dvh;left:50%;translate:-50% 0;
+  --envelope-width:min(86vw,84dvh,710px);
+  container-type:inline-size;width:var(--envelope-width);
+  /* Leave the portrait visible without independently resizing the seal. */
+  --pocket-y:min(84dvh,calc(100dvh - var(--envelope-width) / 4));
+  position:absolute;top:var(--pocket-y);left:50%;translate:-50% 0;
 }
 .frame .letter[data-paper] {top:-21cqw;width:100%;rotate:none;scale:1;transition:none;text-align:center}
 .frame .face {
@@ -234,12 +237,12 @@
 }
 .upperSeal {position:absolute;top:12.5cqw;left:28.5%;clip-path:polygon(var(--tear),100% 0,0 0)}
 .lowerSeal {
-  position:relative;margin-top:12.5cqw;transform-origin:center 20%;z-index:6;
+  position:relative;margin-top:12.5cqw;z-index:6;
   clip-path:polygon(var(--tear),100% 100%,0 100%)
 }
 .frame .seal {display:block;width:100%;margin:0}
 .sleeve {
-  position:absolute;width:92%;left:4%;height:84dvh;top:calc(25cqw - 84dvh);
+  position:absolute;width:92%;left:4%;height:var(--pocket-y);top:calc(25cqw - var(--pocket-y));
   overflow:hidden;pointer-events:none;z-index:2;filter:drop-shadow(0 4px 9px #24130a70)
 }
 .sheet {

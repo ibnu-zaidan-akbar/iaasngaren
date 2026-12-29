@@ -6,10 +6,12 @@ export function liftLetter(dialog: HTMLDialogElement, source: HTMLButtonElement,
   const envelope = pick(s.letter);
   const sheet = pick(s.sheet);
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const duration = reduced ? 1 : 1840;
-  // Reverse playback must tuck the whole sheet inside before the flap can fold.
-  const flapOpen = .60;
-  const sheetStart = flapOpen + .02;
+  const duration = reduced ? 1 : 2020;
+  // On the way back, park the entire envelope until the paper is inside.
+  const flapOpen = .46;
+  const lowerStart = .48;
+  const lowerEnd = .64;
+  const sheetStart = .66;
   const easing = "cubic-bezier(.35,0,.18,1)";
   const animations: Animation[] = [];
   function animate(element: Element, frames: Keyframe[]) {
@@ -27,39 +29,37 @@ export function liftLetter(dialog: HTMLDialogElement, source: HTMLButtonElement,
     const [x, y] = center(target);
     const flyFrom = (box: DOMRect) => {
       const [left, top] = center(box);
-      const scale = box.width / target.width;
+      // Bounding boxes include the rotated corners. Match the actual paper width.
+      const scale = source.offsetWidth * (parseFloat(getComputedStyle(source).scale) || 1) / target.width;
       return "translate(" + (left - x) + "px," + (top - y) + "px) rotate(" +
         (rotation === "none" ? "0deg" : rotation) + ") scale(" + scale + ")";
     };
     const middle = "translateY(" + (dialog.clientHeight / 2 - y) + "px)";
     return [
       { transform: flyFrom(sourceBox), offset: 0, easing },
-      { transform: middle, offset: .29 },
-      { transform: middle, offset: .48, easing },
-      { transform: "translateY(0)", offset: .87 },
+      { transform: middle, offset: .235 },
+      { transform: middle, offset: lowerStart, easing: "ease-in-out" },
+      { transform: "translateY(0)", offset: lowerEnd },
+      { transform: "translateY(0)", offset: 1 },
     ];
   }
   const clock = animate(envelope, flight(sourceBox));
-  animate(pick(s.shade), [{ opacity: 0 }, { opacity: 1, offset: .32 }]);
+  animate(pick(s.shade), [{ opacity: 0 }, { opacity: 1, offset: .25 }]);
   animate(pick(s.hinge), [
-    { transform: "perspective(1100px) rotateX(0deg)", offset: .33, easing: "ease-in" },
-    { transform: "perspective(1100px) rotateX(-22deg)", offset: .44, easing },
+    { transform: "perspective(1100px) rotateX(0deg)", offset: .255, easing: "ease-in" },
+    { transform: "perspective(1100px) rotateX(-22deg)", offset: .325, easing: "ease-in-out" },
     { transform: "perspective(1100px) rotateX(-178deg)", offset: flapOpen },
     { transform: "perspective(1100px) rotateX(-178deg)" },
   ]);
-  animate(pick(s.hinge), [{ zIndex: 4, offset: .51 }, { zIndex: 1, offset: .52 }, { zIndex: 1 }]);
+  animate(pick(s.hinge), [{ zIndex: 4, offset: .38 }, { zIndex: 1, offset: .39 }, { zIndex: 1 }]);
   for (const decoration of dialog.querySelectorAll("." + s.tape + ",." + s.pressed + ",[data-corner^=t]")) {
-    animate(decoration, [{ opacity: .9, offset: .33 }, { opacity: 0, offset: .47 }, { opacity: 0 }]);
+    animate(decoration, [{ opacity: .9, offset: .255 }, { opacity: 0, offset: .36 }, { opacity: 0 }]);
   }
   for (const detail of dialog.querySelectorAll("b,." + s.check + ",." + s.torn + ",[data-corner^=b]")) {
-    animate(detail, [{ opacity: 1, offset: .54 }, { opacity: 0, offset: .74 }, { opacity: 0 }]);
+    animate(detail, [{ opacity: 1, offset: lowerStart }, { opacity: 0, offset: lowerEnd }, { opacity: 0 }]);
   }
-  animate(pick(s.upperSeal), [{ opacity: 1, offset: .49 }, { opacity: 0, offset: .55 }, { opacity: 0 }]);
-  animate(pick(s.lowerSeal), [
-    { transform: "scale(1)", offset: .54, easing },
-    { transform: "scale(.54)", offset: .89 },
-    { transform: "scale(.54)" },
-  ]);
+  // The torn piece is on the outward side of the flap.
+  animate(pick(s.upperSeal), [{ opacity: 1, offset: .35 }, { opacity: 0, offset: .38 }, { opacity: 0 }]);
   animate(sheet, [
     { transform: "translateY(100%)" },
     { transform: "translateY(100%)", offset: sheetStart, easing: "ease-in-out" },
@@ -76,7 +76,7 @@ export function liftLetter(dialog: HTMLDialogElement, source: HTMLButtonElement,
       void sound.play().catch(() => {});
     } catch { /* Storage and audio can be unavailable in private windows. */ }
   }
-  const tear = window.setTimeout(() => rustle(1.9), duration * .33);
+  const tear = window.setTimeout(() => rustle(1.9), duration * .255);
   const pull = window.setTimeout(() => rustle(1), duration * sheetStart);
   function silence() {
     window.clearTimeout(tear);
@@ -99,7 +99,7 @@ export function liftLetter(dialog: HTMLDialogElement, source: HTMLButtonElement,
       }
       for (const a of animations) {
         a.reverse();
-        a.updatePlaybackRate(-1.55);
+        a.updatePlaybackRate(-1.3);
       }
     },
     dispose() {
