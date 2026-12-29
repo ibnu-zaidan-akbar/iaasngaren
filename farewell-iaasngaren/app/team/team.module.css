@@ -19,9 +19,9 @@
   padding:clamp(16px,3vh,36px) 5vw;
 }
 .nav {width:100%;display:flex;align-items:center;gap:clamp(18px,3vw,42px);font-size:clamp(16px,1.4vw,22px)}
-.nav a {display:grid;align-items:center;min-height:44px;text-shadow:0 2px 4px #210602}
-.nav a:first-child {margin-right:auto;font:600 clamp(23px,2.5vw,40px)/1 var(--hand)}
-.nav a:hover {text-decoration:underline;text-underline-offset:6px}
+.nav > a {display:grid;align-items:center;min-height:44px;text-shadow:0 2px 4px #210602}
+.nav > a:first-child {margin-right:auto;font:600 clamp(23px,2.5vw,40px)/1 var(--hand)}
+.nav > a:hover {text-decoration:underline;text-underline-offset:6px}
 .headline {display:flex;align-items:center;justify-content:center;gap:3vw;padding:4svh 0 6svh}
 .headline h1,.team h2,.end p {font:600 min(8.4vw,12svh,138px)/.93 var(--hand);text-shadow:0 4px 12px #371307}
 .headline span,.team h2 {position:relative}
@@ -177,8 +177,8 @@
 @media(max-width:900px){.letter{width:calc(33.33% - 14px)}}
 @media(max-width:600px){
   .grid .letter,.grid:has(> :nth-child(3):last-child) .letter{width:calc(50% - 8px)}
-  .nav{font-size:14px;gap:14px}
-  .nav a:first-child{font-size:22px}
+  .nav{font-size:14px;gap:clamp(7px,2.6vw,14px)}
+  .nav > a:first-child{font-size:clamp(18px,5.5vw,22px);white-space:nowrap}
   .team h2{font-size:11vw}
 }
 @media(max-aspect-ratio:4/5){

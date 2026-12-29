@@ -2,6 +2,7 @@ import Link from "next/link";
 import "@fontsource/caveat/latin-600.css";
 import { readCatalog } from "../_components/catalog";
 import { Letters, Prints } from "./TeamSections";
+import { MemberButton } from "./MemberEditor";
 import { DomeGallery } from "./DomeGallery";
 import { galleryPhotos } from "./galleryPhotos";
 import portraits from "./portraits.json";
@@ -32,6 +33,7 @@ export default async function Team() {
         <Link href="/">← Journey Ngaren</Link>
         <a href="#surat">Surat</a>
         <a href="#galeri">Galeri</a>
+        <MemberButton />
       </nav>
       <div className={s.headline}>
         <Stars />

@@ -79,6 +79,12 @@ export function Letters({ portraits }: { portraits: Record<string, string> }) {
   const [read, setRead] = useState<Set<string>>(new Set());
   const [retry, setRetry] = useState(0);
 
+  useEffect(() => {
+    function refresh() { setError(false); setRetry(value => value + 1); }
+    window.addEventListener("ngaren:letters-changed", refresh);
+    return () => window.removeEventListener("ngaren:letters-changed", refresh);
+  }, []);
+
   // Only load public data. Video links expire, so fetch them when opening a letter.
   useEffect(() => {
     const controller = new AbortController();

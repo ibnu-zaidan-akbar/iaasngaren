@@ -45,3 +45,7 @@ Untuk foto asli, gunakan aset publik Cloudinary dan masukkan pasangan UUID team_
 ~~~
 
 Gunakan UUID asli dan Public ID tanpa ekstensi, dengan nama berisi huruf, angka, garis bawah atau tanda hubung. Periksa Public ID di detail aset, karena folder saja tidak menetapkan ID. Perubahan file perlu deploy ulang. Profil tanpa foto atau dengan foto yang gagal dimuat memakai inisial.
+
+## Editor anggota
+
+Buka /team lalu pilih ikon profil di kanan atas. Saat development, gunakan /team?preview=0 untuk daftar asli. Preview dengan 1 sampai 15 amplop contoh tidak menyediakan akses tulis. Pilih nama dan masukkan kode kelompok. Tab Tulisan dan Video disimpan terpisah. Terbitkan langsung menampilkan satu bagian di amplop publik. Simpan draf menggantikan bagian tersebut dan menyembunyikannya dari daftar publik. Jika kedua bagian belum terbit, amplop tidak tampil. Keluar setelah selesai menggunakan perangkat bersama.

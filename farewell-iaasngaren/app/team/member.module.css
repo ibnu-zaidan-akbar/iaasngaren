@@ -1,0 +1,63 @@
+.profile {
+  display:grid;place-items:center;width:44px;height:44px;border-radius:50%;
+  color:#ffe8c6;background:#38190ca6;border:1px solid #ffedccb0;
+}
+.profile:hover {background:#762f1d}
+:global(html):has(.panel[open]) {overflow:hidden}
+.panel {
+  margin:auto;border:0;background:none;color:#402016;width:min(94vw,510px);
+  max-width:96vw;max-height:93dvh;padding:0;text-align:left;overscroll-behavior:contain;
+  border-radius:6px;box-shadow:0 18px 80px #1709029e;font:16px/1.45 Georgia,serif;
+}
+.panel::backdrop {background:#1f0d08ae}
+.paper {
+  padding:clamp(20px,4vw,36px);background:linear-gradient(105deg,#f8e6c7ed,#fff6dfef 55%,#f6e5c8ed),url("/team/fibers.svg");
+  background-color:#faecd4;overflow-wrap:anywhere;
+}
+.panel .close {position:absolute;right:8px;top:6px;width:44px;height:44px;font:30px Georgia,serif}
+.panel .mark {font:bold 12px Georgia,serif;letter-spacing:.18em;color:#8f3523}
+.panel .paper h2 {display:block;width:max-content;margin:8px 0 20px;font:600 clamp(36px,9vw,52px)/1 var(--hand);text-shadow:none}
+.panel .paper h2::after {height:7%;bottom:0}
+.panel p {margin:12px 0;font-size:15px}
+.panel fieldset {min-width:0}
+.panel label {display:block;margin:16px 0 6px;font-weight:bold;font-size:15px}
+.panel :is(input,select,textarea) {
+  display:block;width:100%;background:#fffaf0c9;border:1px solid #987151;
+  border-radius:5px;padding:10px;color:#392016;font:16px/1.45 Georgia,serif;
+}
+.panel textarea {
+  resize:vertical;min-height:105px;max-height:36dvh;line-height:28px;padding:6px 12px;
+  background:repeating-linear-gradient(transparent 0 27px,#839eb14a 27px 28px) 0 6px/100% 28px local,#fffaed;
+}
+.panel video {display:block;width:100%;max-height:27dvh;background:#201008;margin-top:12px}
+.panel small {display:block;margin-top:5px;font-size:13px}
+.count {text-align:right}
+.identity,.tabs,.actions {display:flex;gap:10px;align-items:center;justify-content:space-between}
+.identity {border-bottom:1px dashed #75583c66;padding-bottom:10px}
+.identity strong {min-width:0}
+.panel :is(.link,.remove,a),.identity button {color:#8b3025;text-decoration:underline;text-underline-offset:4px;padding:6px 0}
+.tabs {margin:16px 0 10px}
+.tabs button,.actions button,.panel .primary {
+  flex:1;min-height:44px;border:1px solid #966a48;border-radius:6px;padding:9px 6px;
+}
+.tabs button {background:#fff4dd77;font-weight:bold}
+.tabs small {margin:0;font-weight:normal}
+.tabs [aria-pressed=true] {background:#46271b;color:#ffedcc}
+.panel .primary {background:#893225;color:#fff4da;border-color:#893225}
+.panel form .primary {margin-top:24px;width:100%}
+.panel button:disabled {opacity:.56;cursor:default}
+.panel .remove {margin-top:8px;font-size:14px}
+.status:not(:empty),.panel .error {margin:12px 0 0;font-size:15px;font-weight:bold;color:#335135}
+.panel .error {color:#932f1a}
+.feedback:not(:empty) {position:sticky;bottom:0;background:#fff4df;border-top:1px dashed #97684b}
+.feedback .status:not(:empty),.feedback .error {margin:0;padding:10px 16px;text-align:center}
+.panel .file {display:block;padding:11px;border:1px dashed #94623d;background:#fff7e8aa;border-radius:5px;text-align:center;cursor:pointer}
+.panel .file:focus-within {outline:2px solid #99321b;outline-offset:2px}
+.panel .file input {position:absolute;opacity:0;width:1px;height:1px;padding:0}
+.panel .filename {overflow-wrap:anywhere}
+.panel :is(input,select,textarea,button,a):focus-visible {outline:2px solid #99321b;outline-offset:2px}
+@media(max-width:600px){.profile {width:39px;height:39px}}
+@media(prefers-reduced-motion:no-preference){
+  .panel[open] {animation:enter .24s ease-out}
+  @keyframes enter {from {translate:0 12px;opacity:0}}
+}
