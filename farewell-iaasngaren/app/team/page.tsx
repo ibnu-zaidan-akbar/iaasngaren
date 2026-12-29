@@ -46,7 +46,7 @@ export default async function Team() {
           <path d="M124 25 184 4 158 48 149 33 143 45 141 32ZM141 32 184 4 149 33" />
         </svg>
       </div>
-      <a className={s.down} href="#surat">Buka surat<span aria-hidden="true" /></a>
+      <a className={s.down} href="#surat">Lihat surat<span aria-hidden="true" /></a>
     </section>
     <section id="surat" aria-labelledby="letters-title" className={s.letters}>
       <h2 id="letters-title">Surat dari Kami</h2>

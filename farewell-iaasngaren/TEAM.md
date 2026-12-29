@@ -34,7 +34,7 @@ Uji lokal dengan npm run lint, npm run build dan node --test tests/auth.integrat
 
 ## Amplop dan foto profil
 
-Jalankan npm run dev lalu buka /team?preview=15#surat. Ubah 15 menjadi angka 1 sampai 15 untuk mencoba jumlah amplop. Mode ini hanya untuk development, memakai nama dan foto fiktif, tanpa menulis ke Supabase. Halaman biasa hanya memuat surat yang sudah dipublikasikan. Status baca tersimpan per browser dan per profil. ID contoh terpisah dari ID asli.
+Saat npm run dev, /team menampilkan satu surat contoh dari Nara jika daftar publik kosong. Buka /team?preview=0 untuk melihat daftar asli atau /team?preview=15#surat untuk meninjau semua amplop contoh. Ubah 15 menjadi angka 1 sampai 15 untuk mencoba jumlah amplop. Mode ini hanya untuk development, memakai nama dan foto fiktif, tanpa menulis ke Supabase. Halaman biasa hanya memuat surat yang sudah dipublikasikan. Status baca tersimpan per browser dan per profil. ID contoh terpisah dari ID asli.
 
 Untuk foto asli, gunakan aset publik Cloudinary dan masukkan pasangan UUID team_profiles dan Public ID di app/team/portraits.json. Contoh format:
 

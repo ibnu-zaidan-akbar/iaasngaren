@@ -192,6 +192,7 @@
   .collage {padding-bottom:6svh}
 }
 @media(prefers-reduced-motion:no-preference){
+  :global(html):has(.team) {scroll-behavior:smooth}
   @supports(animation-timeline:scroll()){
     .headline,.collage .print,.flowers,.plane {animation:drift linear both;animation-timeline:scroll(root);animation-range:0 100svh}
     .headline {--shift:9svh}

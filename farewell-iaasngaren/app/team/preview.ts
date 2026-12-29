@@ -4,6 +4,6 @@ const names = ["Nara", "Raka", "Alya", "Dimas", "Putri", "Fajar", "Salsa", "Rafi
 export function sampleLetters(count: number) {
   return names.slice(0, count).map((displayName, sample) => ({
     displayName, profileId: "preview-" + sample, sample,
-    message: "Masih ingat pagi pertama di Cipelah? Kita datang bawa banyak rencana, pulang bawa keluarga baru.",
+    message: "Masih ingat pagi pertama di Cipelah? Belum juga jam enam, dari dapur sudah kedengaran suara orang rebutan sendok buat ngaduk kopi.\n\nDulu aku paling susah bangun pagi. Sekarang, kalau nyium aroma kopi, yang pertama aku ingat malah suara kalian di dapur itu.\n\nMakasih sudah bikin aku kangen bangun pagi. Kapan kita ngopi bareng lagi?",
   }));
 }

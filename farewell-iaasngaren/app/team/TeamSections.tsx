@@ -52,7 +52,13 @@ async function publicLetters(signal: AbortSignal): Promise<Entry[]> {
   }
   const response = await fetch("/api/team/content", { signal, cache: "no-store" });
   if (!response.ok) throw Error();
-  return (await response.json()).items;
+  const { items }: { items: Entry[] } = await response.json();
+  if (process.env.NODE_ENV === "development" && items.length === 0 &&
+      !new URLSearchParams(window.location.search).has("preview")) {
+    const { sampleLetters } = await import("./preview");
+    return sampleLetters(1);
+  }
+  return items;
 }
 
 export function Letters({ portraits }: { portraits: Record<string, string> }) {
