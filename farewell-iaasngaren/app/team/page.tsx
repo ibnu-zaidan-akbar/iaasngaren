@@ -2,6 +2,7 @@ import Link from "next/link";
 import "@fontsource/caveat/latin-600.css";
 import { readCatalog } from "../_components/catalog";
 import { Letters, Prints } from "./TeamSections";
+import portraits from "./portraits.json";
 import s from "./team.module.css";
 
 export const metadata = { title: "Team · Journey Ngaren" };
@@ -15,6 +16,12 @@ function Stars() {
 
 export default async function Team() {
   const catalog = await readCatalog();
+  const cloud = process.env.CLOUDINARY_CLOUD_NAME;
+  const photos: Record<string, string> = {};
+  for (const [profileId, publicId] of Object.entries<string>(portraits)) {
+    if (cloud && /^[a-zA-Z0-9_-]+$/.test(cloud) && /^ngaren\/portraits\/[a-zA-Z0-9_-]+$/.test(publicId))
+      photos[profileId] = "https://res.cloudinary.com/" + cloud + "/image/upload/c_fill,g_face,w_360,h_360,f_auto,q_auto/" + publicId;
+  }
   const opening = [catalog[8][3], catalog[9][0], catalog[0][1]];
   const highlights = [catalog[0][0], catalog[2][2], catalog[4][1], catalog[6][3],
     catalog[8][1], catalog[10][2], catalog[12][0]];
@@ -43,7 +50,7 @@ export default async function Team() {
     </section>
     <section id="surat" aria-labelledby="letters-title" className={s.letters}>
       <h2 id="letters-title">Surat dari Kami</h2>
-      <Letters />
+      <Letters portraits={photos} />
     </section>
     <section id="galeri" aria-labelledby="gallery-title" className={s.gallery}>
       <h2 id="gallery-title">Potongan Perjalanan</h2>

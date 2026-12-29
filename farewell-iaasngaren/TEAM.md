@@ -31,3 +31,17 @@ Save dan finish mengganti konten sejenis, default published=true termasuk saat m
 Video yang dihapus atau diganti dilepas dari database sebelum penghapusan file. Jika cleanupPending=true atau ada unggahan yang terhenti, jalankan node --env-file=.env.local scripts/team-cleanup.mjs untuk menandai tiket terbengkalai lebih dari dua jam dan melihat jumlah file tertunda. Tambahkan --apply untuk menghapus file video tersebut dari Cloudinary. Di Vercel Production, gunakan root farewell-iaasngaren dan set CRON_SECRET ke nilai acak terpisah minimal 16 karakter, misalnya 32 byte hex. Jangan gunakan kode tim. Setelah deploy, periksa jadwal /api/cron/team-cleanup di Vercel. Jadwal harian 20.00 UTC (sekitar pukul 03.00 WIB). Tanpa rahasia yang valid, pembersihan otomatis dinonaktifkan. Pekerjaan yang tertunda akan dicoba lagi pada jadwal berikutnya. Nonaktifkan profil dengan active=false untuk menyembunyikan kontennya. Hapus kontennya sebelum menghapus profil permanen.
 
 Uji lokal dengan npm run lint, npm run build dan node --test tests/auth.integration.mjs tests/*.test.mjs. tests/team-content.sql hanya untuk database uji kosong setelah migrasi 001, 004 dan 005. Uji live setelah migrasi dengan GET /api/team/content, login profil uji, simpan draft, periksa scope=mine dan daftar publik, publikasikan, uji pemutaran MP4, lalu hapus hanya konten uji.
+
+## Amplop dan foto profil
+
+Jalankan npm run dev lalu buka /team?preview=15#surat. Ubah 15 menjadi angka 1 sampai 15 untuk mencoba jumlah amplop. Mode ini hanya untuk development, memakai nama dan foto fiktif, tanpa menulis ke Supabase. Halaman biasa hanya memuat surat yang sudah dipublikasikan. Status baca tersimpan per browser dan per profil. ID contoh terpisah dari ID asli.
+
+Untuk foto asli, gunakan aset publik Cloudinary dan masukkan pasangan UUID team_profiles dan Public ID di app/team/portraits.json. Contoh format:
+
+~~~json
+{
+  "00000000-0000-4000-8000-000000000001": "ngaren/portraits/nara-v1"
+}
+~~~
+
+Gunakan UUID asli dan Public ID tanpa ekstensi, dengan nama berisi huruf, angka, garis bawah atau tanda hubung. Periksa Public ID di detail aset, karena folder saja tidak menetapkan ID. Perubahan file perlu deploy ulang. Profil tanpa foto atau dengan foto yang gagal dimuat memakai inisial.

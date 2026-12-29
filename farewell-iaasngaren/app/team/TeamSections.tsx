@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { months as monthNames } from "../_components/book";
 import type { Photo } from "../_components/photos";
 import { usePhotoSource } from "../_components/usePhotoSource";
+import { Envelope, type Member } from "./Envelope";
 import s from "./team.module.css";
 
 function Print({ photo, label, open }: { photo: Photo; label: string; open: () => void }) {
@@ -39,36 +40,58 @@ export function Prints({ photos, months = false }: { photos: Photo[]; months?: b
   </>;
 }
 
-type Member = { id: string; display_name: string };
-type Entry = { profileId: string; displayName: string; message?: string; url?: string };
+type Entry = { profileId: string; displayName: string; sample?: number; message?: string; url?: string };
 
-export function Letters() {
+async function publicLetters(signal: AbortSignal): Promise<Entry[]> {
+  if (process.env.NODE_ENV === "development") {
+    const count = new URLSearchParams(window.location.search).get("preview");
+    if (count && /^(?:[1-9]|1[0-5])$/.test(count)) {
+      const { sampleLetters } = await import("./preview");
+      return sampleLetters(Number(count));
+    }
+  }
+  const response = await fetch("/api/team/content", { signal, cache: "no-store" });
+  if (!response.ok) throw Error();
+  return (await response.json()).items;
+}
+
+export function Letters({ portraits }: { portraits: Record<string, string> }) {
   const [members, setMembers] = useState<Member[] | null>(null);
   const [selected, select] = useState<Member | null>(null);
   const [items, setItems] = useState<Entry[] | null>(null);
   const [error, setError] = useState(false);
+  const [read, setRead] = useState<Set<string>>(new Set());
   const [retry, setRetry] = useState(0);
 
   // Only load public data. Video links expire, so fetch them when opening a letter.
   useEffect(() => {
-
     const controller = new AbortController();
     const { signal } = controller;
-    fetch("/api/team/content", { signal, cache: "no-store" })
-      .then(response => {
-        if (!response.ok) throw Error();
-        return response.json();
-      }).then(data => {
-        if (signal.aborted) return;
-        const entries: Entry[] = data.items;
-        const senders = new Map<string, Member>();
-        for (const entry of entries) {
-          if (!entry.url && !entry.message?.trim()) continue;
-          senders.set(entry.profileId, { id: entry.profileId, display_name: entry.displayName });
+    publicLetters(signal).then(entries => {
+      if (signal.aborted) return;
+      const senders = new Map<string, Member>();
+      for (const entry of entries) {
+        if (!entry.url && !entry.message?.trim()) continue;
+        senders.set(entry.profileId, { id: entry.profileId, display_name: entry.displayName, sample: entry.sample });
+      }
+      setMembers([...senders.values()]);
+      if (selected) setItems(entries.filter(entry => entry.profileId === selected.id));
+      const opened = selected && senders.has(selected.id) ? selected.id : null;
+      const stored = new Set<string>();
+      try {
+        for (const id of senders.keys()) {
+          if (localStorage.getItem("ngaren:letter:" + id) === "1") stored.add(id);
         }
-        setMembers([...senders.values()]);
-        if (selected) setItems(entries.filter(entry => entry.profileId === selected.id));
-      }).catch(() => { if (!signal.aborted) setError(true); });
+        if (opened) localStorage.setItem("ngaren:letter:" + opened, "1");
+      } catch {
+        // Private browsing may block storage. Keep read markers in memory.
+      }
+      setRead(previous => {
+        const next = new Set([...previous, ...stored]);
+        if (opened) next.add(opened);
+        return next;
+      });
+    }).catch(() => { if (!signal.aborted) setError(true); });
     return () => controller.abort();
   }, [selected, retry]);
 
@@ -82,11 +105,8 @@ export function Letters() {
   return <>
     <p>{error && !selected ? retryButton : !members ? "Menyiapkan surat…" : "Pilih amplop untuk membuka cerita."}</p>
     <div className={s.grid}>
-      {members?.map((member, index) => <button key={member.id} className={s.letter}
-        onClick={() => { setError(false); setItems(null); select(member); }}>
-        <span aria-hidden="true">{String(index + 1).padStart(2,"0")}</span>
-        <b>{member.display_name}</b>
-      </button>)}
+      {members?.map(member => <Envelope key={member.id} member={member} read={read.has(member.id)} portrait={portraits[member.id]}
+        open={() => { setError(false); setItems(null); select(member); }} />)}
     </div>
     {selected && <Modal close={() => { setError(false); select(null); }}>
       <article>
