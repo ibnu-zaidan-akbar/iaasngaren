@@ -59,7 +59,6 @@ export default async function Team() {
     <footer className={s.end}>
       <p>Some journeys end,<br />but the memories stay.</p>
       <small>IAAS NGAREN</small>
-      <Link href="/">← Kembali ke buku</Link>
     </footer>
   </main>;
 }

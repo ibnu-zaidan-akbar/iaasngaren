@@ -46,6 +46,17 @@
 .dome dialog figcaption {flex:none;width:100%;font-size:clamp(18px,3.2dvh,29px);line-height:1.2;padding:7px 0 2px;overflow-wrap:anywhere;text-wrap:balance}
 .dome dialog > button {position:fixed;top:1.5dvh;right:1.5vw;z-index:2}
 @media(prefers-reduced-motion:no-preference){
+  @supports (animation-timeline:view()) and (animation-range:entry 0% entry 100%) {
+    /* Move the viewport only. The sphere keeps its own drag and rotation transforms. */
+    .stage {
+      animation:revealDome ease-out backwards;
+      animation-timeline:view();animation-range:entry 0% entry 65%;
+    }
+    @keyframes revealDome {
+      from {transform:translateY(6svh);opacity:.5}
+      to {transform:translateY(0);opacity:1}
+    }
+  }
   .dome dialog[open] {animation:unfold .24s ease-out}
   @keyframes unfold {from {opacity:0}}
 }

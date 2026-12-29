@@ -156,10 +156,14 @@
 @media(max-height:500px) {
   .team .gallery h2 {font-size:9svh;margin-bottom:12px}
 }
-.end {padding:15svh 4vw 10svh;background:linear-gradient(#1d0c0740,#160903dc),url("/journal/photos/5.webp") center/cover;display:grid;justify-items:center;gap:24px;clip-path:polygon(0 1%,7% 3%,19% 1%,26% 2%,30% 0,51% 2%,55% 1%,80% 3%,95% 0,100% 2%,100% 100%,0 100%)}
+.end {position:relative;isolation:isolate;overflow:clip;background:#30170f;padding:13svh 4vw 11svh;display:grid;justify-items:center;gap:24px;clip-path:polygon(0 1%,7% 3%,19% 1%,26% 2%,30% 0,51% 2%,55% 1%,80% 3%,95% 0,100% 2%,100% 100%,0 100%)}
+.end::before {
+  content:"";position:absolute;inset:-6svh 0;z-index:-1;
+  background:linear-gradient(#1d0c0755,#160903dc),url("/journal/photos/5.webp") center/cover;
+}
 .end p {font-size:clamp(36px,5vw,88px)}
 .end small {letter-spacing:.3em}
-.end a,.retry {border:1px solid currentColor;border-radius:40px;padding:10px 22px}
+.retry {border:1px solid currentColor;border-radius:40px;padding:10px 22px}
 :global(body):has(.modal[open]) {overflow:hidden}
 .modal {margin:auto;max-width:92vw;max-height:90dvh;padding:18px;background:#faecd4;color:var(--ink);box-shadow:0 20px 70px #180602a6;overscroll-behavior:contain}
 .modal::backdrop {background:#1c0b0577}
@@ -206,14 +210,43 @@
     .collage .print:nth-child(3){--shift:10svh}
     .flowers{--shift:12svh}
     .plane{--shift:-15svh}
+    .team::before {
+      inset-block:-3svh;
+      animation:desk linear both;animation-timeline:scroll(root);
+    }
   }
+  @supports (animation-timeline:view()) and (animation-range:entry 0% entry 100%) {
+    .letters h2,.gallery h2,.letters > p,.grid > .letter {
+      animation:arrive ease-out backwards;animation-timeline:view();
+      animation-range:entry 0% entry 95%;
+    }
+    .letters > p {--rise:12px}
+    .grid > .letter {--rise:min(4svh,28px);animation-range:entry 0% entry 70%}
+    .grid > .letter:nth-child(even) {--rise:min(6svh,44px)}
+    .grid > .letter:focus-visible {animation:none}
+    .end {view-timeline-name:--closing}
+    .end::before,.end p,.end small {
+      animation:arrive ease-out both;animation-timeline:--closing;
+      animation-range:entry 12% entry 90%;
+    }
+    .end::before {
+      --shift:5svh;animation-name:drift;animation-timing-function:linear;
+      animation-direction:reverse;animation-range:entry 0% entry 100%;
+    }
+    .end small {--rise:14px;animation-range:entry 35% entry 97%}
+  }
+}
+@keyframes desk {from{transform:translateY(2.5svh)}to{transform:translateY(-2.5svh)}}
+@keyframes arrive {
+  from {transform:translateY(var(--rise,min(5svh,36px)));opacity:.35}
+  to {transform:translateY(0);opacity:1}
 }
 @keyframes drift{from{transform:translateY(0)}to{transform:translateY(var(--shift))}}
 @media(prefers-reduced-motion:reduce){.team *{transition:none}}
 
 /* The empty slot remains in the grid while the dialog carries its envelope. */
 :global(html):has(.reader[open]) {overflow:hidden;scroll-behavior:auto}
-.letter[data-raised] {opacity:0;pointer-events:none}
+.letter[data-raised] {opacity:0!important;pointer-events:none}
 .face,.hinge {position:absolute;inset:0;border-radius:inherit;pointer-events:none}
 .hinge {height:50cqw;transform-origin:center top}
 .reader {
