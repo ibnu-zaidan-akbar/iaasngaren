@@ -40,7 +40,7 @@ export function Prints({ photos, months = false }: { photos: Photo[]; months?: b
 }
 
 type Member = { id: string; display_name: string };
-type Entry = { profileId: string; message?: string; url?: string };
+type Entry = { profileId: string; displayName: string; message?: string; url?: string };
 
 export function Letters() {
   const [members, setMembers] = useState<Member[] | null>(null);
@@ -51,20 +51,26 @@ export function Letters() {
 
   // Only load public data. Video links expire, so fetch them when opening a letter.
   useEffect(() => {
-    if (!selected && members) return;
+
     const controller = new AbortController();
     const { signal } = controller;
-    fetch(selected ? "/api/team/content" : "/api/team/profiles", { signal, cache: "no-store" })
+    fetch("/api/team/content", { signal, cache: "no-store" })
       .then(response => {
         if (!response.ok) throw Error();
         return response.json();
       }).then(data => {
         if (signal.aborted) return;
-        if (selected) setItems(data.items.filter((entry: Entry) => entry.profileId === selected.id));
-        else setMembers(data.profiles);
+        const entries: Entry[] = data.items;
+        const senders = new Map<string, Member>();
+        for (const entry of entries) {
+          if (!entry.url && !entry.message?.trim()) continue;
+          senders.set(entry.profileId, { id: entry.profileId, display_name: entry.displayName });
+        }
+        setMembers([...senders.values()]);
+        if (selected) setItems(entries.filter(entry => entry.profileId === selected.id));
       }).catch(() => { if (!signal.aborted) setError(true); });
     return () => controller.abort();
-  }, [members, selected, retry]);
+  }, [selected, retry]);
 
   const retryButton = <button className={s.retry} onClick={() => {
     setError(false);
@@ -72,8 +78,9 @@ export function Letters() {
   }}>Muat ulang surat</button>;
   const video = items?.find(i => i.url);
   const text = items?.find(i => i.message);
+  if (!selected && !error && members?.length === 0) return null;
   return <>
-    <p>{error && !selected ? retryButton : !members ? "Menyiapkan surat…" : members.length ? "Pilih amplop untuk membuka cerita." : "Belum ada anggota."}</p>
+    <p>{error && !selected ? retryButton : !members ? "Menyiapkan surat…" : "Pilih amplop untuk membuka cerita."}</p>
     <div className={s.grid}>
       {members?.map((member, index) => <button key={member.id} className={s.letter}
         onClick={() => { setError(false); setItems(null); select(member); }}>
