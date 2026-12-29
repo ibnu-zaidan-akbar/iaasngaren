@@ -6,7 +6,8 @@ import type { Photo } from "../_components/photos";
 import { LargePrint, Modal } from "./TeamSections";
 import s from "./dome.module.css";
 
-const step = 15;
+const step = 12;
+const rows = 7;
 const wrap = (n: number, size: number) => ((n % size) + size) % size;
 const clamp = (n: number, limit: number) => Math.max(-limit, Math.min(limit, n));
 
@@ -16,7 +17,6 @@ export function DomeGallery({ photos }: { photos: Photo[] }) {
   const [column, setColumn] = useState(0);
   const [near, setNear] = useState(false);
   const [selected, select] = useState<number | null>(null);
-  const [paused, pause] = useState(false);
   const move = useRef<(direction: number) => void>(() => {});
   const dragged = useRef(false);
   const opened = selected !== null;
@@ -25,9 +25,6 @@ export function DomeGallery({ photos }: { photos: Photo[] }) {
     const viewport = stage.current!;
     const world = sphere.current!;
     const preference = matchMedia("(prefers-reduced-motion: reduce)");
-    const sync = () => pause(preference.matches);
-    sync();
-    preference.addEventListener("change", sync);
     const observer = new IntersectionObserver(([entry]) => setNear(entry.isIntersecting),
       { rootMargin: "180px 0px" });
     observer.observe(viewport);
@@ -49,19 +46,18 @@ export function DomeGallery({ photos }: { photos: Photo[] }) {
       last = now;
       if (!drag && !document.querySelector("dialog[open]")) {
         const before = yaw;
-        const still = viewport.dataset.paused === "true";
         if (target !== null) {
           yaw += (target - yaw) * (preference.matches ? 1 : 1 - Math.exp(-dt / 100));
           if (Math.abs(target - yaw) < .025) { yaw = target; target = null; }
         } else if (Math.abs(speed) > .001) {
           yaw += speed * dt;
           speed *= Math.exp(-dt / 210);
-        } else if (!still && now > idleUntil && !viewport.matches(":focus-visible")) {
+        } else if (!preference.matches && now > idleUntil && !viewport.matches(":focus-visible")) {
           yaw += dt * (viewport.matches(":hover") ? .0009 : .003);
         }
         if (yaw !== before) draw();
       }
-      if (active && (target !== null || Math.abs(speed) > .001 || viewport.dataset.paused !== "true"))
+      if (active && (target !== null || Math.abs(speed) > .001 || !preference.matches))
         frame = requestAnimationFrame(animate);
       else frame = 0;
     }
@@ -73,8 +69,7 @@ export function DomeGallery({ photos }: { photos: Photo[] }) {
       if (active) wake();
       else { cancelAnimationFrame(frame); frame = 0; }
     });
-    const playback = new MutationObserver(wake);
-    playback.observe(viewport, { attributes: true, attributeFilter: ["data-paused"] });
+    preference.addEventListener("change", wake);
     visibility.observe(viewport);
     move.current = direction => {
       target = (Math.round((target ?? yaw) / step) + direction) * step;
@@ -116,9 +111,8 @@ export function DomeGallery({ photos }: { photos: Photo[] }) {
     return () => {
       observer.disconnect();
       visibility.disconnect();
-      playback.disconnect();
       cancelAnimationFrame(frame);
-      preference.removeEventListener("change", sync);
+      preference.removeEventListener("change", wake);
       viewport.removeEventListener("pointerdown", down);
       window.removeEventListener("pointermove", pan);
       window.removeEventListener("pointerup", release);
@@ -129,14 +123,14 @@ export function DomeGallery({ photos }: { photos: Photo[] }) {
   // Recycle only columns beyond the viewport. Indexing continues past a full turn.
   const tiles = [];
   if (near) for (let x = column - 5; x <= column + 5; x++) {
-    for (let row = -2; row <= 2; row++) {
-      const index = wrap(5 * x + row, photos.length);
+    for (let row = -Math.floor(rows / 2); row <= Math.floor(rows / 2); row++) {
+      const index = wrap(rows * x + row, photos.length);
       const photo = photos[index];
-      const tilt = (row + (x % 2 ? .34 : 0)) * 11;
+      const tilt = (row + (x % 2 ? .34 : 0)) * 8.8;
       const transform = "rotateY(" + x * step + "deg) rotateX(" + tilt +
         "deg) translateZ(var(--radius)) rotate(" + ((index * 7) % 5 - 2) + "deg)";
       tiles.push(<button key={x + "/" + row} className={s.tile} style={{ transform }}
-        tabIndex={-1} aria-label={"Perbesar foto " + photo.caption}
+        tabIndex={-1} aria-label={"Perbesar foto " + (photo.caption || months[photo.month])}
         onPointerUp={e => {
           // Touch browsers can suppress the synthetic click immediately after a swipe.
           if (e.pointerType === "touch" && e.isPrimary && !dragged.current) select(index);
@@ -162,29 +156,18 @@ export function DomeGallery({ photos }: { photos: Photo[] }) {
     }
   }}>
     <p>Geser untuk memutar · Ketuk foto untuk memperbesar</p>
-    <div ref={stage} className={s.stage} tabIndex={0} role="group" data-paused={paused}
+    <div ref={stage} className={s.stage} tabIndex={0} role="group"
       aria-label="Galeri foto. Gunakan panah kiri atau kanan dan Enter untuk membuka foto."
       onKeyDown={e => {
-        if (e.key === "Enter" && e.target === stage.current) select(wrap(5 * column, photos.length));
+        if (e.key === "Enter" && e.target === e.currentTarget) {
+          e.preventDefault();
+          select(wrap(rows * column, photos.length));
+        }
       }}>
       <div className={s.sphere} ref={sphere}>{tiles}</div>
     </div>
-    <div className={s.actions}>
-      <button onClick={() => turn(-1)} aria-label="Putar ke kiri">&larr;</button>
-      <button onClick={() => pause(!paused)} aria-label={paused ? "Mulai rotasi" : "Jeda rotasi"}>
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d={paused ? "M7 4 20 12 7 20Z" : "M6 5h4v14H6zM14 5h4v14h-4z"}/>
-        </svg>
-      </button>
-      <button onClick={() => turn(1)} aria-label="Putar ke kanan">&rarr;</button>
-    </div>
     {opened && <Modal close={() => select(null)}>
-      <LargePrint key={selected} photo={photos[selected]} />
-      <div className={s.actions}>
-        <button onClick={() => turn(-1)} aria-label="Foto sebelumnya">&larr;</button>
-        <span aria-live="polite">{selected + 1} / {photos.length}</span>
-        <button onClick={() => turn(1)} aria-label="Foto berikutnya">&rarr;</button>
-      </div>
+      <LargePrint expanded key={selected} photo={photos[selected]} />
     </Modal>}
   </div>;
 }

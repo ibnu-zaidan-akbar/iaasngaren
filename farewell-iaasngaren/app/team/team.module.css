@@ -147,7 +147,15 @@
   fill:none;stroke-width:4;stroke-linecap:round;
 }
 .letter:has(.sketch[data-corner="br"]) .check {left:8%;right:auto}
-.gallery {background:linear-gradient(transparent,#1d0c07bb 20%,#1d0c07d6);padding:5svh 0 8svh}
+.gallery {background:linear-gradient(transparent,#1d0c07bb 20%,#1d0c07d6);padding:4svh 0 2svh;
+  display:grid;justify-items:center;grid-template-rows:auto minmax(0,1fr);height:100dvh}
+.gallery h2 {margin-bottom:clamp(16px,3svh,28px)}
+@media(max-width:600px) and (orientation:portrait) {
+  .gallery {height:min(100svh,740px)}
+}
+@media(max-height:500px) {
+  .team .gallery h2 {font-size:9svh;margin-bottom:12px}
+}
 .end {padding:15svh 4vw 10svh;background:linear-gradient(#1d0c0740,#160903dc),url("/journal/photos/5.webp") center/cover;display:grid;justify-items:center;gap:24px;clip-path:polygon(0 1%,7% 3%,19% 1%,26% 2%,30% 0,51% 2%,55% 1%,80% 3%,95% 0,100% 2%,100% 100%,0 100%)}
 .end p {font-size:clamp(36px,5vw,88px)}
 .end small {letter-spacing:.3em}

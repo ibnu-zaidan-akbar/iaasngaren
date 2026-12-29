@@ -25,10 +25,19 @@ export function Modal({ close, children }: { close: () => void; children: React.
   </dialog>;
 }
 
-export function LargePrint({ photo }: { photo: Photo }) {
+export function LargePrint({ photo, expanded = false }: { photo: Photo; expanded?: boolean }) {
   const src = usePhotoSource(photo, true);
+  const [ratio, setRatio] = useState(1);
+  if (expanded) return <figure>
+    {/* The frame follows the image aspect ratio, including portrait photos. */}
+    {/* eslint-disable-next-line @next/next/no-img-element */}
+    <img src={src} alt={photo.caption || "Foto perjalanan Ngaren"}
+      style={{ width: "min(var(--max-width), calc(var(--max-height) * " + ratio + "))" }}
+      onLoad={({ currentTarget: img }) => setRatio(img.naturalWidth / img.naturalHeight)} />
+    {photo.caption?.trim() && <figcaption>{photo.caption}</figcaption>}
+  </figure>;
   return <figure><div style={{ backgroundImage: "url(" + src + ")" }} />
-    <figcaption>{photo.caption}</figcaption></figure>;
+    {photo.caption?.trim() && <figcaption>{photo.caption}</figcaption>}</figure>;
 }
 
 export function Prints({ photos }: { photos: Photo[] }) {

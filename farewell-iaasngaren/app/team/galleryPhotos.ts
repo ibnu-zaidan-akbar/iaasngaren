@@ -2,7 +2,7 @@ import type { Photo } from "../_components/photos";
 import gallery from "./gallery.json";
 
 // Optional standalone collection. Month is a calendar number (March = 3).
-type Entry = { publicId: string; month: number; caption: string };
+type Entry = { publicId: string; month: number; caption?: string };
 
 export function galleryPhotos(catalog: Photo[], cloud?: string): Photo[] {
   const collection: Photo[] = [];
@@ -14,13 +14,14 @@ export function galleryPhotos(catalog: Photo[], cloud?: string): Photo[] {
         "https://res.cloudinary.com/" + cloud + "/image/upload/c_limit,w_" + width +
         ",h_" + width + ",f_auto,q_auto/" + publicId;
       const local = catalog[collection.length % catalog.length];
-      collection.push({ id: publicId, month: month - 3, caption, src: image(640),
+      collection.push({ id: publicId, month: month - 3, caption: caption?.trim() ?? "", src: image(640),
         preview: image(1280), fallback: local.fallback ?? local.src });
     }
   }
   if (collection.length) return collection;
   // While collecting photos, fill a sparse catalog with distinct local scenes.
-  const uploaded = catalog.filter(photo => photo.preview);
+  const uploaded = catalog.filter(photo => photo.preview).map(photo =>
+    photo.caption === "Ngaren \u00b7 " + photo.id ? { ...photo, caption: "" } : photo);
   if (uploaded.length >= 12) return uploaded;
   const scenes = new Map<string, Photo>();
   for (let i = 0; i < 7; i++) {
