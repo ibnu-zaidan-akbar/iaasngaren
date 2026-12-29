@@ -1,0 +1,51 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { mkdtemp, copyFile, writeFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { init } from "../scripts/media-plan.mjs";
+import { galleryPlan, replaceGallery } from "../scripts/gallery-plan.mjs";
+import { chooseOpening } from "../app/team/opening.ts";
+import { photos } from "../app/_components/photos.ts";
+
+test("opening prefers distinct uploads and fills missing positions from local pictures", () => {
+  const uploaded = [1,2,3,4].map(i => ({ ...photos[i], preview: "large", src: "photo" + i }));
+  const duplicate = { ...uploaded[0], id: "other" };
+  const pool = [...photos, uploaded[0], duplicate, ...uploaded];
+  assert.deepEqual(chooseOpening(pool, () => 0), uploaded.slice(0,3));
+  assert.deepEqual(chooseOpening(pool, () => .99), uploaded.slice(1).reverse());
+  const few = chooseOpening([uploaded[0],duplicate,...photos], () => 0);
+  assert.equal(few[0], uploaded[0]);
+  assert.equal(new Set(few.map(p => p.src)).size,3);
+});
+
+test("empty and invalid input stop before writes, identical files collapse, uploads precede swap", async t => {
+  const root = await mkdtemp(join(tmpdir(), "ngaren-gallery-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  await init(root);
+  await assert.rejects(galleryPlan(root), /kosong/);
+  await copyFile("public/journal/photos/0.webp", join(root,"maret/2.webp"));
+  await copyFile("public/journal/photos/0.webp", join(root,"juli/sama.webp"));
+  await copyFile("public/journal/photos/1.webp", join(root,"maret/10.webp"));
+  await writeFile(join(root,"maret/captions.json"), '{"2.webp":"Jalan"}');
+  const plans = await galleryPlan(root);
+  assert.deepEqual(plans.map(p => [p.month,p.caption]), [[3,"Jalan"],[3,null]]);
+  const log = [];
+  const api = {
+    gallery: async ({op,batch}) => {
+      log.push(op);
+      if (op==="prepare") return Object.fromEntries(batch.map((h,i)=>[h,{id:h,active:i===0}]));
+      if (op==="publish") return ["old"];
+    },
+    upload: async () => { throw Error("offline"); },
+    destroyGallery: async id => log.push("remove "+id),
+  };
+  await assert.rejects(replaceGallery(plans, api),/offline/);
+  assert.deepEqual(log,["prepare"]);
+  log.length=0;
+  api.upload=async id => log.push(id);
+  await replaceGallery(plans,api);
+  assert.deepEqual(log,["prepare",plans[1].hash,"publish","remove old","cleaned"]);
+  await writeFile(join(root,"maret/3.bmp"),"invalid");
+  await assert.rejects(galleryPlan(root),/Format/);
+});

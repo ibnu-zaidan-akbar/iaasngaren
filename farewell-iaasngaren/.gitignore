@@ -43,3 +43,4 @@ next-env.d.ts
 
 # Originals stay on the uploader's computer
 /scrapbook-media/
+/gallery-media/

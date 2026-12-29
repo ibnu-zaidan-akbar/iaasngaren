@@ -20,7 +20,6 @@ function Stars() {
 export default async function Team() {
   const cloud = process.env.CLOUDINARY_CLOUD_NAME;
   const [catalog, media] = await Promise.all([readCatalog(), readTeamMedia(cloud)]);
-  const opening = [catalog[8][3], catalog[9][0], catalog[0][1]];
 
   return <main className={s.team}>
     <section className={s.opening} aria-label="Pembuka">
@@ -36,7 +35,7 @@ export default async function Team() {
         <Stars />
       </div>
       <div className={s.collage}>
-        <Prints photos={opening} />
+        <Prints photos={catalog.flat()} />
         <div className={s.flowers} aria-hidden="true" />
         <svg aria-hidden="true" className={s.plane} viewBox="0 0 190 92">
           <path strokeDasharray="6 6" d="M4 73Q76 104 82 52C84 15 29 57 78 62Q120 71 137 36" />

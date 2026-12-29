@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Photo } from "../_components/photos";
 import { usePhotoSource } from "../_components/usePhotoSource";
+import { chooseOpening } from "./opening";
 import { LetterReader } from "./LetterReader";
 import { Envelope, type Member } from "./Envelope";
 import s from "./team.module.css";
@@ -42,8 +43,15 @@ export function LargePrint({ photo, expanded = false }: { photo: Photo; expanded
 
 export function Prints({ photos }: { photos: Photo[] }) {
   const [selected, select] = useState<Photo | null>(null);
+  const [opening, setOpening] = useState<Photo[]>([]);
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => setOpening(chooseOpening(photos)));
+    return () => cancelAnimationFrame(frame);
+  }, [photos]);
   return <>
-    {photos.map(photo => <Print key={photo.id} photo={photo}
+    {!opening.length && [0, 1, 2].map(i =>
+      <div key={i} className={s.print} aria-hidden="true"><span /><em>&nbsp;</em></div>)}
+    {opening.map(photo => <Print key={photo.id} photo={photo}
       label={photo.caption} open={() => select(photo)} />)}
     {selected && <Modal close={() => select(null)}><LargePrint photo={selected} /></Modal>}
   </>;

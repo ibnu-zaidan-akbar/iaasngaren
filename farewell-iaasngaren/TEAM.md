@@ -54,3 +54,26 @@ Server memeriksa pembaruan melalui cache 60 detik. Jika kunjungan pertama masih 
 ## Editor anggota
 
 Buka /team lalu pilih ikon profil di kanan atas. Saat development, gunakan /team?preview=0 untuk daftar asli. Preview dengan 1 sampai 15 amplop contoh tidak menyediakan akses tulis. Pilih nama dan masukkan kode kelompok. Tab Tulisan dan Video disimpan terpisah. Terbitkan langsung menampilkan satu bagian di amplop publik. Simpan draf menggantikan bagian tersebut dan menyembunyikannya dari daftar publik. Jika kedua bagian belum terbit, amplop tidak tampil. Keluar setelah selesai menggunakan perangkat bersama.
+
+## Bulk upload Dome Gallery
+
+Jalankan supabase/migrations/007_gallery_batch.sql satu kali sesudah 006 melalui SQL Editor. Gunakan Node.js 24 dan .env.local yang sama dengan bulk upload scrapbook. Dari folder aplikasi jalankan:
+
+~~~cmd
+npm run gallery:init
+~~~
+
+Isi folder gallery-media/maret sampai gallery-media/september dengan seluruh koleksi yang ingin ditampilkan. Folder bulan boleh kosong. Foto JPG, JPEG, PNG atau WebP statis maksimal 10 MB dan 50 megapiksel per file. Nama file bebas. Urutan mengikuti bulan lalu nama file dengan urutan angka alami. File dengan isi identik hanya dipakai sekali pada posisi pertama. Caption opsional melalui captions.json per bulan, misalnya {"jalan.jpg":"Jalan ke Cipelah"} dengan maksimal 160 karakter.
+
+~~~cmd
+npm run gallery:upload -- --dry-run
+npm run gallery:upload
+~~~
+
+Perintah pertama hanya memeriksa data lokal. Perintah kedua mengganti SELURUH isi team_gallery, termasuk entri manual dan yang disembunyikan. Pindahkan foto lama ke luar gallery-media sebelum validasi jika tidak ingin menampilkannya. Foto yang masih ada di folder tetap masuk. Semua baris hasil upload terlihat dan mengikuti urutan serta caption lokal. Jangan menjalankan dua batch bersamaan.
+
+Galeri kosong ditolak. Pengunggah hanya mengirim preview WebP publik hingga 1280 px. File asli tetap di komputer. Foto aktif yang identik dipakai ulang. Jika upload gagal, koleksi yang tampil tidak diganti. Jalankan ulang setelah memperbaiki masalah. Penggantian database berlangsung dalam satu transaksi. Setelah sukses, aset bulk lama yang tidak terpakai dihapus dari Cloudinary. Jika pembersihan gagal, batch berikutnya mencoba lagi. Jangan memakai ulang ID ngaren/gallery/bulk- di tempat lain. Aset manual, scrapbook dan foto profil tidak dihapus dari Cloudinary. Halaman lama dalam cache bisa menampilkan gambar pengganti sampai dimuat ulang setelah regenerasi.
+
+## Tiga foto pembuka
+
+Setiap kali halaman Team dimuat, browser mengacak tiga foto berbeda dari scrapbook. Jika unggahan unik kurang dari tiga, foto contoh melengkapi sisanya. Pembuka tidak memerlukan folder atau tabel tambahan.
