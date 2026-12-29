@@ -1,71 +1,22 @@
 import s from "./team.module.css";
 
-// All layers share one clock so even a half-open envelope can reverse smoothly.
+function progress(time: number, start: number, end: number) {
+  const t = Math.min(1, Math.max(0, (time - start) / (end - start)));
+  return t * t * (3 - 2 * t);
+}
+
 export function liftLetter(dialog: HTMLDialogElement, source: HTMLButtonElement, onOpen: () => void) {
   const pick = (name: string) => dialog.querySelector<HTMLElement>("." + name)!;
   const envelope = pick(s.letter);
   const sheet = pick(s.sheet);
+  const hinge = pick(s.hinge);
+  const upper = pick(s.upperSeal);
+  const lower = pick(s.lowerSeal);
+  const controls = pick(s.controls);
+  const shade = pick(s.shade);
+  const decorations = dialog.querySelectorAll<HTMLElement>("." + s.tape + ",." + s.pressed + ",[data-corner^=t]");
+  const details = dialog.querySelectorAll<HTMLElement>("b,." + s.check + ",." + s.torn + ",[data-corner^=b]");
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const duration = reduced ? 1 : 2020;
-  // On the way back, park the entire envelope until the paper is inside.
-  const flapOpen = .46;
-  const lowerStart = .48;
-  const lowerEnd = .64;
-  const sheetStart = .66;
-  const easing = "cubic-bezier(.35,0,.18,1)";
-  const animations: Animation[] = [];
-  function animate(element: Element, frames: Keyframe[]) {
-    const animation = element.animate(frames, { duration, fill: "both" });
-    animations.push(animation);
-    return animation;
-  }
-  const sourceBox = source.getBoundingClientRect();
-  const rotation = getComputedStyle(source).rotate;
-  dialog.showModal();
-  source.dataset.raised = "true";
-  function flight(sourceBox: DOMRect): Keyframe[] {
-    const target = envelope.getBoundingClientRect();
-    const center = (rect: DOMRect) => [rect.left + rect.width / 2, rect.top + rect.height / 2];
-    const [x, y] = center(target);
-    const flyFrom = (box: DOMRect) => {
-      const [left, top] = center(box);
-      // Bounding boxes include the rotated corners. Match the actual paper width.
-      const scale = source.offsetWidth * (parseFloat(getComputedStyle(source).scale) || 1) / target.width;
-      return "translate(" + (left - x) + "px," + (top - y) + "px) rotate(" +
-        (rotation === "none" ? "0deg" : rotation) + ") scale(" + scale + ")";
-    };
-    const middle = "translateY(" + (dialog.clientHeight / 2 - y) + "px)";
-    return [
-      { transform: flyFrom(sourceBox), offset: 0, easing },
-      { transform: middle, offset: .235 },
-      { transform: middle, offset: lowerStart, easing: "ease-in-out" },
-      { transform: "translateY(0)", offset: lowerEnd },
-      { transform: "translateY(0)", offset: 1 },
-    ];
-  }
-  const clock = animate(envelope, flight(sourceBox));
-  animate(pick(s.shade), [{ opacity: 0 }, { opacity: 1, offset: .25 }]);
-  animate(pick(s.hinge), [
-    { transform: "perspective(1100px) rotateX(0deg)", offset: .255, easing: "ease-in" },
-    { transform: "perspective(1100px) rotateX(-22deg)", offset: .325, easing: "ease-in-out" },
-    { transform: "perspective(1100px) rotateX(-178deg)", offset: flapOpen },
-    { transform: "perspective(1100px) rotateX(-178deg)" },
-  ]);
-  animate(pick(s.hinge), [{ zIndex: 4, offset: .38 }, { zIndex: 1, offset: .39 }, { zIndex: 1 }]);
-  for (const decoration of dialog.querySelectorAll("." + s.tape + ",." + s.pressed + ",[data-corner^=t]")) {
-    animate(decoration, [{ opacity: .9, offset: .255 }, { opacity: 0, offset: .36 }, { opacity: 0 }]);
-  }
-  for (const detail of dialog.querySelectorAll("b,." + s.check + ",." + s.torn + ",[data-corner^=b]")) {
-    animate(detail, [{ opacity: 1, offset: lowerStart }, { opacity: 0, offset: lowerEnd }, { opacity: 0 }]);
-  }
-  // The torn piece is on the outward side of the flap.
-  animate(pick(s.upperSeal), [{ opacity: 1, offset: .35 }, { opacity: 0, offset: .38 }, { opacity: 0 }]);
-  animate(sheet, [
-    { transform: "translateY(100%)" },
-    { transform: "translateY(100%)", offset: sheetStart, easing: "ease-in-out" },
-    { transform: "translateY(0)", offset: 1 },
-  ]);
-  animate(pick(s.controls), [{ opacity: 0 }, { opacity: 0, offset: .8 }, { opacity: 1 }]);
   const sound = new Audio("/journal/turn.wav");
   function rustle(speed: number) {
     try {
@@ -76,35 +27,91 @@ export function liftLetter(dialog: HTMLDialogElement, source: HTMLButtonElement,
       void sound.play().catch(() => {});
     } catch { /* Storage and audio can be unavailable in private windows. */ }
   }
-  const tear = window.setTimeout(() => rustle(1.9), duration * .255);
-  const pull = window.setTimeout(() => rustle(1), duration * sheetStart);
-  function silence() {
-    window.clearTimeout(tear);
-    window.clearTimeout(pull);
-    sound.pause();
+
+  dialog.showModal();
+  source.dataset.raised = "true";
+  // Measure only at rest. Re-measure before returning in case the phone rotated.
+  function measure() {
+    const box = source.getBoundingClientRect();
+    const target = envelope.getBoundingClientRect();
+    const style = getComputedStyle(source);
+    const y = target.top + target.height / 2;
+    return {
+      x: box.left + box.width / 2 - target.left - target.width / 2,
+      y: box.top + box.height / 2 - y,
+      middle: dialog.clientHeight / 2 - y,
+      angle: parseFloat(style.rotate) || 0,
+      scale: source.offsetWidth * (parseFloat(style.scale) || 1) / target.width,
+      // Keep a small margin below the torn portrait, even in landscape.
+      seal: Math.min(.9, (dialog.clientHeight - target.top - target.width * .211 - 12) / (target.width * .344)),
+    };
   }
-  clock.onfinish = onOpen;
-  let closing = false;
+  envelope.style.transform = "none";
+  let pose = measure();
+  const duration = 2040;
+  const pull = 1330;
+  // One playhead for all layers, including the stacking change at the edge-on flap.
+  function paint(time: number) {
+    const travel = 1 - progress(time, 0, 505);
+    const fold = progress(time, 415, 1000);
+    const drop = progress(time, 860, pull);
+    const paper = progress(time, pull, duration);
+    const y = pose.middle * (1 - drop) + (pose.y - pose.middle) * travel;
+    envelope.style.transform = "translate3d(" + pose.x * travel + "px," + y + "px,0) rotate(" +
+      pose.angle * travel + "deg) scale(" + (1 + (pose.scale - 1) * travel) + ")";
+    shade.style.opacity = String(1 - travel);
+    hinge.style.transform = "perspective(1100px) rotateX(" + (-178 * fold) + "deg)";
+    hinge.style.zIndex = fold > .5 ? "1" : "4";
+    upper.style.opacity = String(1 - progress(fold, .38, .50));
+    lower.style.transform = "scale(" + (1 - (1 - pose.seal) * progress(time, 765, pull)) + ")";
+    decorations.forEach(el => { el.style.opacity = String(.92 * (1 - progress(fold, 0, .46))); });
+    details.forEach(el => { el.style.opacity = String(1 - drop); });
+    sheet.style.transform = "translate3d(0," + 100 * (1 - paper) + "%,0)";
+    controls.style.opacity = String(progress(paper, .55, 1));
+  }
+
+  let time = reduced ? duration : 0;
+  let last = 0;
+  let finish: (() => void) | undefined;
+  let frame = 0;
+  function tick(now: number) {
+    // Limit jumps after a busy frame or a backgrounded tab.
+    const delta = last ? Math.min(34, now - last) : 0;
+    last = now;
+    const previous = time;
+    time = Math.max(0, Math.min(duration, time + (finish ? -1.12 : 1) * delta));
+    paint(time);
+    if (previous < 455 && time >= 455) rustle(1.9);
+    if (previous < pull && time >= pull) rustle(1);
+    if (finish && time === 0) finish();
+    else if (!finish && time === duration) onOpen();
+    else frame = requestAnimationFrame(tick);
+  }
+  function resize() {
+    if (time !== duration || finish) return;
+    pose = measure();
+    paint(time);
+  }
+  window.addEventListener("resize", resize);
+  paint(time);
+  frame = requestAnimationFrame(tick);
   return {
     returnToGrid(done: () => void) {
-      if (closing) return;
-      closing = true;
-      silence();
+      if (finish) return;
+      finish = done;
+      cancelAnimationFrame(frame);
+      sound.pause();
       dialog.querySelector("video")?.pause();
-      if (Number(clock.currentTime) > duration * sheetStart) rustle(1.3);
-      clock.onfinish = done;
-      if (!clock.currentTime || reduced) { done(); return; }
-      if (clock.playState === "finished" && clock.effect instanceof KeyframeEffect) {
-        clock.effect.setKeyframes(flight(source.getBoundingClientRect()));
-      }
-      for (const a of animations) {
-        a.reverse();
-        a.updatePlaybackRate(-1.3);
-      }
+      if (!time || reduced) { done(); return; }
+      if (time === duration) pose = measure();
+      if (time > pull) rustle(1.3);
+      last = 0;
+      frame = requestAnimationFrame(tick);
     },
     dispose() {
-      silence();
-      for (const a of animations) { a.onfinish = null; a.cancel(); }
+      window.removeEventListener("resize", resize);
+      cancelAnimationFrame(frame);
+      sound.pause();
       delete source.dataset.raised;
       dialog.close();
       source.focus({ preventScroll: true });
