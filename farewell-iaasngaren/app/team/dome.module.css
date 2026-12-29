@@ -1,0 +1,45 @@
+.dome {
+  --radius:max(580px,86vw,70svh);
+  --tile:calc(var(--radius) * .231);
+  color:#f9e4c4;
+}
+.dome p {font-size:clamp(14px,1.32vw,19px);padding-inline:20px;text-wrap:balance}
+.stage {
+  position:relative;overflow:hidden;height:clamp(435px,68svh,max(565px,62vw));
+  perspective:calc(var(--radius) * 1.75);
+  touch-action:pan-y pinch-zoom;user-select:none;cursor:grab;
+  mask-image:linear-gradient(transparent,#000 15% 85%,transparent);
+  margin:1rem 0 .5rem;
+}
+.stage:focus-visible {outline:2px solid #ffdda6;outline-offset:-3px}
+.sphere {
+  position:absolute;width:var(--radius);height:0;left:calc(50% - var(--radius) / 2);top:50%;
+  transform-style:preserve-3d;transform:translateZ(calc(-1 * var(--radius)))
+}
+.tile {
+  position:absolute;left:calc(50% - var(--tile) / 2);top:calc(-.375 * var(--tile));
+  width:var(--tile);height:calc(.75 * var(--tile));padding:calc(var(--tile) * .035);
+  padding-bottom:0;background:url("/team/fibers.svg"),#fff1da;background-blend-mode:soft-light;
+  box-shadow:0 6px 14px #1406019c,inset 0 0 12px #a46b4126;
+  color:#42261b;backface-visibility:hidden;
+}
+.tile img {width:100%;height:80%;object-fit:cover;pointer-events:none}
+.tile span {display:block;font:600 max(13px,calc(.082 * var(--tile)))/1.55 var(--hand);pointer-events:none}
+.stage:active,.stage:active .tile {cursor:grabbing}
+.actions {display:flex;gap:16px;align-items:center;justify-content:center;margin-top:10px}
+.actions button {
+  width:46px;height:46px;display:grid;place-items:center;border:1px solid currentColor;
+  border-radius:50%;font:25px/1 Georgia,serif;
+}
+.actions svg {width:20px;height:20px;fill:currentColor}
+@media(hover:hover) {
+  .actions button:hover {background:#bc724538}
+  .tile:hover {box-shadow:0 0 0 2px #fff4d5,0 6px 18px #120400ab}
+}
+@media(max-height:500px) and (orientation:landscape) {
+  .stage {height:72svh}
+}
+@media(prefers-reduced-motion:no-preference){
+  .dome dialog[open] {animation:unfold .32s ease-out}
+  @keyframes unfold {from {opacity:0;transform:translateY(16px) scale(.93) rotate(-2deg)}}
+}

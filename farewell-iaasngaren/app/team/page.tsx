@@ -2,6 +2,8 @@ import Link from "next/link";
 import "@fontsource/caveat/latin-600.css";
 import { readCatalog } from "../_components/catalog";
 import { Letters, Prints } from "./TeamSections";
+import { DomeGallery } from "./DomeGallery";
+import { galleryPhotos } from "./galleryPhotos";
 import portraits from "./portraits.json";
 import s from "./team.module.css";
 
@@ -23,8 +25,6 @@ export default async function Team() {
       photos[profileId] = "https://res.cloudinary.com/" + cloud + "/image/upload/c_fill,g_face,w_360,h_360,f_auto,q_auto/" + publicId;
   }
   const opening = [catalog[8][3], catalog[9][0], catalog[0][1]];
-  const highlights = [catalog[0][0], catalog[2][2], catalog[4][1], catalog[6][3],
-    catalog[8][1], catalog[10][2], catalog[12][0]];
 
   return <main className={s.team}>
     <section className={s.opening} aria-label="Pembuka">
@@ -54,7 +54,7 @@ export default async function Team() {
     </section>
     <section id="galeri" aria-labelledby="gallery-title" className={s.gallery}>
       <h2 id="gallery-title">Potongan Perjalanan</h2>
-      <div className={s.strip}><Prints photos={highlights} months /></div>
+      <DomeGallery photos={galleryPhotos(catalog.flat(), cloud)} />
     </section>
     <footer className={s.end}>
       <p>Some journeys end,<br />but the memories stay.</p>

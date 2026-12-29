@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { months as monthNames } from "../_components/book";
 import type { Photo } from "../_components/photos";
 import { usePhotoSource } from "../_components/usePhotoSource";
 import { LetterReader } from "./LetterReader";
@@ -16,7 +15,7 @@ function Print({ photo, label, open }: { photo: Photo; label: string; open: () =
   </button>;
 }
 
-function Modal({ close, children }: { close: () => void; children: React.ReactNode }) {
+export function Modal({ close, children }: { close: () => void; children: React.ReactNode }) {
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => { dialog.current?.showModal(); }, []);
   return <dialog className={s.modal} ref={dialog} onClose={close} aria-label="Kenangan Ngaren"
@@ -26,17 +25,17 @@ function Modal({ close, children }: { close: () => void; children: React.ReactNo
   </dialog>;
 }
 
-function LargePrint({ photo }: { photo: Photo }) {
+export function LargePrint({ photo }: { photo: Photo }) {
   const src = usePhotoSource(photo, true);
   return <figure><div style={{ backgroundImage: "url(" + src + ")" }} />
     <figcaption>{photo.caption}</figcaption></figure>;
 }
 
-export function Prints({ photos, months = false }: { photos: Photo[]; months?: boolean }) {
+export function Prints({ photos }: { photos: Photo[] }) {
   const [selected, select] = useState<Photo | null>(null);
   return <>
     {photos.map(photo => <Print key={photo.id} photo={photo}
-      label={months ? monthNames[photo.month] : photo.caption} open={() => select(photo)} />)}
+      label={photo.caption} open={() => select(photo)} />)}
     {selected && <Modal close={() => select(null)}><LargePrint photo={selected} /></Modal>}
   </>;
 }
