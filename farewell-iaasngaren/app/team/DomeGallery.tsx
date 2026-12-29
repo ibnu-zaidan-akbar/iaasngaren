@@ -1,8 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { months } from "../_components/book";
-import type { Photo } from "../_components/photos";
+import type { GalleryPhoto } from "./galleryPhotos";
 import { LargePrint, Modal } from "./TeamSections";
 import s from "./dome.module.css";
 
@@ -11,7 +10,7 @@ const rows = 4;
 const wrap = (n: number, size: number) => ((n % size) + size) % size;
 const clamp = (n: number, limit: number) => Math.max(-limit, Math.min(limit, n));
 
-export function DomeGallery({ photos }: { photos: Photo[] }) {
+export function DomeGallery({ photos }: { photos: GalleryPhoto[] }) {
   const stage = useRef<HTMLDivElement>(null);
   const sphere = useRef<HTMLDivElement>(null);
   const [span, setSpan] = useState(46);
@@ -162,7 +161,7 @@ export function DomeGallery({ photos }: { photos: Photo[] }) {
       const transform = "rotateY(" + x * step + "deg) rotateX(" + tilt +
         "deg) translateZ(var(--radius)) rotate(" + ((index * 7) % 5 - 2) + "deg)";
       tiles.push(<button key={x + "/" + row} className={s.tile} style={{ transform }}
-        tabIndex={-1} aria-label={"Perbesar foto " + (photo.caption || months[photo.month])}
+        tabIndex={-1} aria-label={"Perbesar foto " + (photo.caption || (index + 1))}
         onPointerUp={e => {
           // Touch browsers can suppress the synthetic click immediately after a swipe.
           if (e.pointerType === "touch" && e.isPrimary && !dragged.current) select(index);
@@ -173,7 +172,6 @@ export function DomeGallery({ photos }: { photos: Photo[] }) {
         <img src={photo.src} alt="" decoding="async" loading="lazy" draggable={false}
           onError={e => { if (photo.fallback && e.currentTarget.getAttribute("src") !== photo.fallback)
             e.currentTarget.src = photo.fallback; }} />
-        <span>{months[photo.month]}</span>
       </button>);
     }
   }

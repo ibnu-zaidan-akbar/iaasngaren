@@ -15,7 +15,7 @@ export function services() {
       headers: { apikey: body ? key : readKey, "Content-Type": "application/json" }, body: JSON.stringify(body),
     });
     if (!response.ok) throw Error("Supabase HTTP " + response.status + (path === "rpc/gallery_batch"
-      ? ". Cek migrasi 007 dan jalankan ulang batch." : ". Cek migrasi 002 dan perubahan slot."));
+      ? ". Cek migrasi 007 dan 008 lalu jalankan ulang batch." : ". Cek migrasi 002 dan perubahan slot."));
     if (!body || path === "rpc/gallery_batch") return response.json();
   }
 

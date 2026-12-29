@@ -22,20 +22,24 @@ test("opening prefers distinct uploads and fills missing positions from local pi
 test("empty and invalid input stop before writes, identical files collapse, uploads precede swap", async t => {
   const root = await mkdtemp(join(tmpdir(), "ngaren-gallery-"));
   t.after(() => rm(root, { recursive: true, force: true }));
-  await init(root);
+
   await assert.rejects(galleryPlan(root), /kosong/);
-  await copyFile("public/journal/photos/0.webp", join(root,"maret/2.webp"));
-  await copyFile("public/journal/photos/0.webp", join(root,"juli/sama.webp"));
-  await copyFile("public/journal/photos/1.webp", join(root,"maret/10.webp"));
-  await writeFile(join(root,"maret/captions.json"), '{"2.webp":"Jalan"}');
+  await copyFile("public/journal/photos/0.webp", join(root,"2.webp"));
+
+  await copyFile("public/journal/photos/1.webp", join(root,"10.webp"));
+  await writeFile(join(root,"captions.json"), '{"2.webp":"Jalan"}');
   const plans = await galleryPlan(root);
-  assert.deepEqual(plans.map(p => [p.month,p.caption]), [[3,"Jalan"],[3,null]]);
+  assert.deepEqual(plans.map(p => p.caption), ["Jalan",null]);
+  await init(root);
+  await copyFile("public/journal/photos/0.webp", join(root,"juli/sama.webp"));
+  await copyFile("public/journal/photos/2.webp", join(root,"juli/baru.webp"));
+  assert.equal((await galleryPlan(root)).length,3);
   const log = [];
   const api = {
     gallery: async ({op,batch}) => {
       log.push(op);
       if (op==="prepare") return Object.fromEntries(batch.map((h,i)=>[h,{id:h,active:i===0}]));
-      if (op==="publish") return ["old"];
+      if (op==="publish") { assert.ok(batch.every(row => !("month" in row))); return ["old"]; }
     },
     upload: async () => { throw Error("offline"); },
     destroyGallery: async id => log.push("remove "+id),
@@ -46,6 +50,6 @@ test("empty and invalid input stop before writes, identical files collapse, uplo
   api.upload=async id => log.push(id);
   await replaceGallery(plans,api);
   assert.deepEqual(log,["prepare",plans[1].hash,"publish","remove old","cleaned"]);
-  await writeFile(join(root,"maret/3.bmp"),"invalid");
+  await writeFile(join(root,"3.bmp"),"invalid");
   await assert.rejects(galleryPlan(root),/Format/);
 });

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import type { Photo } from "./photos";
 
-export function usePhotoSource(photo: Photo, large = false) {
+export function usePhotoSource(photo: Pick<Photo, "src" | "preview" | "fallback">, large = false) {
   const [loaded, setLoaded] = useState("");
   const src = large && photo.preview ? photo.preview : photo.src;
   const fallback = photo.fallback;

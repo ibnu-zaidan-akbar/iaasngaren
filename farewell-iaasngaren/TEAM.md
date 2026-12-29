@@ -46,7 +46,7 @@ Jalankan supabase/migrations/006_team_media.sql satu kali di Supabase SQL Editor
 
 1. Upload gambar publik ke Cloudinary. Salin **Public ID** dari detail aset tanpa ekstensi, bukan Display Name, URL atau nama folder. Jika Cloudinary memberikan ID polos seperti foto_123, masukkan persis nilai tersebut. Nama boleh memakai huruf Latin, angka, garis bawah dan tanda hubung, maksimal 120 karakter di luar prefiks.
 2. Untuk segel, edit **team_profiles** pada baris anggota yang sudah ada. Isi portrait_id misalnya ngaren/portraits/ani-v1. Kosongkan dengan NULL untuk kembali ke inisial. Jangan mengganti UUID anggota. Foto hanya diminta untuk profil aktif dengan tulisan atau video publik. Setelah pertama kali terbit, inisial dapat muncul sementara menunggu cache diperbarui.
-3. Untuk koleksi terpisah, tambahkan baris ke **team_gallery**. Biarkan id otomatis. Isi public_id misalnya ngaren/gallery/cipelah-v1 atau ngaren/previews/maret-01-v1. Kolom month wajib diisi 3 sampai 9 (Maret hingga September). Caption opsional maksimal 160 karakter. sort_order terkecil tampil lebih dahulu, nilai bawaan 0. Jika sama, urutannya mengikuti id. visible bernilai true secara default.
+3. Untuk koleksi terpisah, tambahkan baris ke **team_gallery**. Biarkan id otomatis. Isi public_id misalnya ngaren/gallery/cipelah-v1 atau ngaren/previews/maret-01-v1. Setelah migrasi 008, biarkan month kosong. Galeri tidak menampilkan bulan. Caption opsional maksimal 160 karakter. sort_order terkecil tampil lebih dahulu, nilai bawaan 0. Jika sama, urutannya mengikuti id. visible bernilai true secara default.
 4. Untuk mengganti foto, upload dengan Public ID baru lalu ubah nilainya di tabel. Set visible ke false untuk menyembunyikan satu foto. Menghapus baris tidak menghapus aset Cloudinary. Koleksi yang masih kosong atau seluruhnya disembunyikan memakai kembali katalog scrapbook. Foto yang juga ada di scrapbook tetap bisa muncul lewat katalog tersebut.
 
 Server memeriksa pembaruan melalui cache 60 detik. Jika kunjungan pertama masih menampilkan data lama, tunggu sebentar dan muat ulang. Tidak perlu commit atau deploy ulang untuk perubahan data. Jika migrasi belum dijalankan atau layanan tidak tersedia, halaman tetap memakai inisial dan katalog scrapbook.
@@ -57,13 +57,13 @@ Buka /team lalu pilih ikon profil di kanan atas. Saat development, gunakan /team
 
 ## Bulk upload Dome Gallery
 
-Jalankan supabase/migrations/007_gallery_batch.sql satu kali sesudah 006 melalui SQL Editor. Gunakan Node.js 24 dan .env.local yang sama dengan bulk upload scrapbook. Dari folder aplikasi jalankan:
+Jalankan supabase/migrations/007_gallery_batch.sql lalu 008_general_gallery.sql sesudah 006 melalui SQL Editor. Gunakan Node.js 24 dan .env.local yang sama dengan bulk upload scrapbook. Dari folder aplikasi jalankan:
 
 ~~~cmd
 npm run gallery:init
 ~~~
 
-Isi folder gallery-media/maret sampai gallery-media/september dengan seluruh koleksi yang ingin ditampilkan. Folder bulan boleh kosong. Foto JPG, JPEG, PNG atau WebP statis maksimal 10 MB dan 50 megapiksel per file. Nama file bebas. Urutan mengikuti bulan lalu nama file dengan urutan angka alami. File dengan isi identik hanya dipakai sekali pada posisi pertama. Caption opsional melalui captions.json per bulan, misalnya {"jalan.jpg":"Jalan ke Cipelah"} dengan maksimal 160 karakter.
+Taruh semua foto langsung di gallery-media. Subfolder bulan lama juga dibaca setelah folder utama jika masih ada. Foto JPG, JPEG, PNG atau WebP statis maksimal 10 MB dan 50 megapiksel per file. Nama file bebas. Urutan mengikuti nama file dengan urutan angka alami. File dengan isi identik hanya dipakai sekali pada posisi pertama. Caption opsional melalui captions.json di samping foto, misalnya {"jalan.jpg":"Jalan ke Cipelah"} dengan maksimal 160 karakter.
 
 ~~~cmd
 npm run gallery:upload -- --dry-run

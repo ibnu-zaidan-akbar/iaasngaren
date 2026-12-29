@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Photo } from "../_components/photos";
 import { usePhotoSource } from "../_components/usePhotoSource";
+import type { GalleryPhoto } from "./galleryPhotos";
 import { chooseOpening } from "./opening";
 import { LetterReader } from "./LetterReader";
 import { Envelope, type Member } from "./Envelope";
@@ -26,7 +27,7 @@ export function Modal({ close, children }: { close: () => void; children: React.
   </dialog>;
 }
 
-export function LargePrint({ photo, expanded = false }: { photo: Photo; expanded?: boolean }) {
+export function LargePrint({ photo, expanded = false }: { photo: GalleryPhoto; expanded?: boolean }) {
   const src = usePhotoSource(photo, true);
   const [ratio, setRatio] = useState(1);
   if (expanded) return <figure>

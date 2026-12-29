@@ -15,9 +15,8 @@ test("Team media uses the server RPC and validates Cloudinary IDs", async t => {
       portraits: { [id]: "ngaren/portraits/ani-v1", [other]: "https://example.org" },
       gallery: [
         { publicId: "ngaren/gallery/sun", month: 9, caption: " Senja " },
-        { publicId: "picture_45", month: 3, caption: null },
+        { publicId: "picture_45", caption: null },
         { publicId: "../invalid", month: 4 },
-        { publicId: "valid", month: 10 },
       ],
     }));
   });
@@ -36,7 +35,7 @@ test("Team media uses the server RPC and validates Cloudinary IDs", async t => {
   assert.deepEqual(Object.keys(portraits), [id]);
   assert.ok(portraits[id].endsWith("/ngaren/portraits/ani-v1"));
   const result = galleryPhotos(photos, "demo", gallery);
-  assert.deepEqual(result.map(p => [p.month, p.caption]), [[6, "Senja"], [0, ""]]);
+  assert.deepEqual(result.map(p => p.caption), ["Senja", ""]);
   assert.ok(result[0].src.includes("w_640"));
   assert.ok(result[0].preview.includes("w_1280"));
   assert.ok(result[1].src.endsWith("/picture_45"));

@@ -25,9 +25,10 @@ begin
   end;
   assert jsonb_array_length(public.team_media()->'gallery')=10;
   files := public.gallery_batch('prepare',jsonb_build_array(repeat('f',32)));
-  batch := jsonb_build_array(jsonb_build_object('id',files->repeat('f',32)->>'id','month',7));
+  batch := jsonb_build_array(jsonb_build_object('id',files->repeat('f',32)->>'id'));
   removed := public.gallery_batch('publish',batch);
   assert jsonb_array_length(removed)=10;
+  assert (select month is null from public.team_gallery);
   assert jsonb_array_length(public.team_media()->'gallery')=1;
   assert public.gallery_batch('publish',batch) = removed;
   perform public.gallery_batch('cleaned',removed);

@@ -1,6 +1,6 @@
 import { parseArgs } from "node:util";
 import { resolve } from "node:path";
-import { init } from "./media-plan.mjs";
+import { mkdir } from "node:fs/promises";
 import { services } from "./media-services.mjs";
 import { galleryPlan, replaceGallery } from "./gallery-plan.mjs";
 
@@ -8,7 +8,7 @@ async function main() {
   const { values } = parseArgs({ options: { init: { type: "boolean" }, "dry-run": { type: "boolean" } } });
   const root = resolve("gallery-media");
   if (values.init) {
-    await init(root);
+    await mkdir(root, { recursive: true });
     console.log("Folder siap:", root);
     return;
   }

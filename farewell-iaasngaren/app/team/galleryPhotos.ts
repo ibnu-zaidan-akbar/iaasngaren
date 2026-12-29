@@ -1,21 +1,20 @@
 import type { Photo } from "../_components/photos";
 
-// Optional standalone collection. Month is a calendar number (March = 3).
-export type GalleryEntry = { publicId: string; month: number; caption?: string | null };
+export type GalleryPhoto = Omit<Photo, "month">;
+export type GalleryEntry = { publicId: string; caption?: string | null };
 
-export function galleryPhotos(catalog: Photo[], cloud?: string, gallery: GalleryEntry[] = []): Photo[] {
-  const collection: Photo[] = [];
+export function galleryPhotos(catalog: Photo[], cloud?: string, gallery: GalleryEntry[] = []): GalleryPhoto[] {
+  const collection: GalleryPhoto[] = [];
   if (cloud && /^[\w-]+$/.test(cloud)) {
     for (const entry of gallery) {
       if (!entry || typeof entry.publicId !== "string") continue;
-      const { publicId, caption, month } = entry;
-      if (!/^(ngaren\/(gallery|previews)\/)?[\w-]{1,120}$/.test(publicId) ||
-          !Number.isInteger(month) || month < 3 || month > 9) continue;
+      const { publicId, caption } = entry;
+      if (!/^(ngaren\/(gallery|previews)\/)?[\w-]{1,120}$/.test(publicId)) continue;
       const image = (width: number) =>
         "https://res.cloudinary.com/" + cloud + "/image/upload/c_limit,w_" + width +
         ",h_" + width + ",f_auto,q_auto/" + publicId;
       const local = catalog[collection.length % catalog.length];
-      collection.push({ id: publicId, month: month - 3, caption: typeof caption === "string" ? caption.trim() : "", src: image(640),
+      collection.push({ id: publicId, caption: typeof caption === "string" ? caption.trim() : "", src: image(640),
         preview: image(1280), fallback: local.fallback ?? local.src });
     }
   }

@@ -7,15 +7,13 @@ const order = new Intl.Collator("id", { numeric: true });
 
 export async function galleryPlan(root) {
   if (!(await lstat(root)).isDirectory()) throw Error("Folder gallery-media tidak valid");
-  for (const item of await readdir(root)) {
-    if (!ignored.has(item) && !folders.includes(item))
-      throw Error("Pindahkan " + item + " ke folder bulan yang sesuai.");
-  }
   const plans = new Map();
-  for (const [i, name] of folders.entries()) {
-    const dir = join(root, name);
-    if (!(await lstat(dir)).isDirectory()) throw Error("Folder bulan tidak valid: " + dir);
-    const files = (await readdir(dir)).sort(order.compare);
+  // Accept existing monthly folders without requiring them for new galleries.
+  const entries = await readdir(root, { withFileTypes: true });
+  const legacy = entries.filter(e => e.isDirectory() && folders.includes(e.name)).map(e => e.name);
+  for (const dir of [root, ...legacy.sort(order.compare).map(name => join(root, name))]) {
+    if (!(await lstat(dir)).isDirectory()) throw Error("Folder tidak valid: " + dir);
+    const files = (await readdir(dir)).filter(f => dir !== root || !legacy.includes(f)).sort(order.compare);
     let captions = {};
     if (files.includes("captions.json")) {
       const path = join(dir, "captions.json");
@@ -35,7 +33,7 @@ export async function galleryPlan(root) {
         console.log("Duplikat dilewati:", path);
         continue;
       }
-      plans.set(hash, { hash, path, month: i + 3, caption: captions[file]?.trim() || null });
+      plans.set(hash, { hash, path, caption: captions[file]?.trim() || null });
     }
   }
   if (!plans.size) throw Error("Folder kosong. Galeri lama tetap dipertahankan.");
@@ -46,14 +44,14 @@ export async function replaceGallery(plans, api) {
   if (!plans.length) throw Error("Tidak ada foto.");
   const files = await api.gallery({ op: "prepare", batch: plans.map(p => p.hash) });
   const batch = [];
-  for (const { path, hash, month, caption } of plans) {
+  for (const { path, hash, caption } of plans) {
     const { id, active } = files[hash];
     if (!active) {
       const data = await prepare(path);
       if (data.hash !== hash) throw Error("Foto berubah saat diproses: " + path);
       await api.upload(id, data.preview, "upload");
     }
-    batch.push({ id, month, caption });
+    batch.push({ id, caption });
     console.log(batch.length + "/" + plans.length, active ? "Dipakai ulang" : "Diunggah", path);
   }
   const retired = await api.gallery({ op: "publish", batch });
