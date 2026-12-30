@@ -56,7 +56,7 @@ export function POST(request: NextRequest) {
         break;
       }
       case "reserve": {
-        if (!keys("bytes") || !Number.isInteger(bytes) || bytes < 1 || bytes > 100000000) return invalid();
+        if (!keys("bytes") || !Number.isInteger(bytes) || bytes < 1 || bytes > 60000000) return invalid();
         const upload = await call("reserve");
         return upload.error ? failure(upload.error) : json(signUpload(upload.ticket));
       }

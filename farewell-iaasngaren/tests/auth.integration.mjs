@@ -123,7 +123,7 @@ test("Team login, profile isolation, switching, logout and public pages", async 
     assert.equal((await send(url,"",save)).status,401);
     assert.equal((await send(url,a,save,"https://other.example")).status,403);
     for(const input of [{...save,profileId:profiles[1].id},{...save,message:" "},{...save,message:"a".repeat(3001)},
-      {...save,published:"false"},{action:"reserve",bytes:100000001},{action:"publish",kind:"video"}])
+      {...save,published:"false"},{action:"reserve",bytes:60000001},{action:"publish",kind:"video"}])
       assert.equal((await send(url,a,input)).status,400);
     assert.equal((await send(url,b,save,origin,{"X-Team-Profile":profiles[0].id})).status,401);
     assert.equal((await send(url,a,save,origin,{"X-Team-Profile":profiles[0].id})).status,200);
@@ -132,7 +132,7 @@ test("Team login, profile isolation, switching, logout and public pages", async 
     assert.equal(sessions.get(saved.session_digest).id,profiles[0].id);
     await send(url,a,{...save,published:false});
     assert.equal(saved.visible,false);
-    const upload=await (await send(url,a,{action:"reserve",bytes:100000000})).json();
+    const upload=await (await send(url,a,{action:"reserve",bytes:60000000})).json();
     assert.equal(upload.fields.type,"authenticated");
     assert.equal(upload.fields.overwrite,"false");
     assert.ok(upload.fields.signature);

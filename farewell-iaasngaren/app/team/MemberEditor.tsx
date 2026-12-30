@@ -121,8 +121,12 @@ export default function MemberEditor({ close }: { close: () => void }) {
     setValidated(false);
     setVideo(null);
     if (!file) return;
-    if (!file.size || file.size > 100000000 || !file.type.startsWith("video/")) {
-      setError("Pilih video berukuran maksimal 100 MB.");
+    if (!file.size || !file.type.startsWith("video/")) {
+      setError("Pilih file video yang valid.");
+      return;
+    }
+    if (file.size > 60000000) {
+      setError("Ukuran video melebihi 60 MB. Kompres video terlebih dahulu sebelum mengunggah.");
       return;
     }
     setVideo({ file, src: URL.createObjectURL(file) });
@@ -193,7 +197,7 @@ export default function MemberEditor({ close }: { close: () => void }) {
                 onLoadedMetadata={e => {
                   if (!video) return;
                   const { duration, videoWidth } = e.currentTarget;
-                  if (!videoWidth || !(duration > 0 && duration <= 120)) setError("Pilih video berdurasi maksimal 2 menit.");
+                  if (!videoWidth || !(duration > 0 && duration <= 600)) setError("Pilih video berdurasi maksimal 10 menit.");
                   else setValidated(true);
                 }}
                 onError={() => { setValidated(false); setError(video ? "Video tidak dapat dibaca. Coba format MP4." : "Buka ulang editor untuk memuat video."); }} />}
@@ -208,7 +212,7 @@ export default function MemberEditor({ close }: { close: () => void }) {
                 <small className={s.filename}>{video.file.name}</small>
                 <button className={s.link} onClick={() => pick()}>Batalkan pilihan</button>
               </>}
-              <small>Maksimal 2 menit dan 100 MB. Disarankan MP4.</small>
+              <small>Maksimal 10 menit dan 60 MB. Disarankan MP4.</small>
             </>}
             <p>Semua orang bisa melihat isi yang diterbitkan.</p>
             <div className={s.actions}>
