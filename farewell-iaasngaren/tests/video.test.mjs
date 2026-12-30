@@ -10,7 +10,7 @@ test("Video metadata is taken from the authenticated Cloudinary asset", async t 
   const ticket="12345678-1234-1234-1234-123456789abc";
   const asset={public_id:signUpload(ticket).fields.public_id, type:"authenticated",
     resource_type:"video", has_video:true, codec:"h264", width:720, height:1280,
-    format:"mp4", bytes:100000000, duration:120};
+    format:"mp4", bytes:60000000, duration:600};
   let current=asset;
   t.mock.method(cloudinary.api,"resource",async (id,options)=>{
     assert.equal(id,asset.public_id);
@@ -18,8 +18,8 @@ test("Video metadata is taken from the authenticated Cloudinary asset", async t 
     assert.equal(options.media_metadata,true);
     return current;
   });
-  assert.deepEqual(await inspect(ticket),{size_bytes:asset.bytes,seconds:120});
-  for(const bad of [{duration:120.1},{duration:0},{has_video:false},{has_video:undefined},{duration:undefined},{bytes:100000001},
+  assert.deepEqual(await inspect(ticket),{size_bytes:asset.bytes,seconds:600});
+  for(const bad of [{duration:600.1},{duration:0},{has_video:false},{has_video:undefined},{duration:undefined},{bytes:60000001},
     {format:"mov"},{public_id:"elsewhere"},{type:"upload"}]){
     current={...asset,...bad};
     assert.equal(await inspect(ticket),null);

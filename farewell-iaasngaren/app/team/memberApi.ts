@@ -21,7 +21,7 @@ export async function api<T>(path: string, body?: object, profile?: Profile): Pr
       403: "Alamat situs belum sesuai dengan pengaturan Team.",
       404: "Konten tidak ditemukan. Buka kembali editor.",
       409: "Tiket unggahan kedaluwarsa. Pilih ulang video.",
-      422: "Video ditolak. Coba MP4 berdurasi maksimal dua menit.",
+      422: "Video ditolak. Coba MP4 berdurasi maksimal 10 menit dan maksimal 60 MB.",
       429: path === "auth/login" ? "Terlalu banyak percobaan. Coba lagi dalam 10 menit." :
         "Batas unggahan tercapai. Coba lagi dalam satu jam.",
     };
