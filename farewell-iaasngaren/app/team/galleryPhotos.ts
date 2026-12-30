@@ -1,6 +1,6 @@
 import type { Photo } from "../_components/photos";
 
-export type GalleryPhoto = Omit<Photo, "month">;
+export type GalleryPhoto = Omit<Photo, "month"> & { video?: string };
 export type GalleryEntry = { publicId: string; caption?: string | null };
 
 export function galleryPhotos(catalog: Photo[], cloud?: string, gallery: GalleryEntry[] = []): GalleryPhoto[] {
@@ -10,6 +10,13 @@ export function galleryPhotos(catalog: Photo[], cloud?: string, gallery: Gallery
       if (!entry || typeof entry.publicId !== "string") continue;
       const { publicId, caption } = entry;
       if (!/^(ngaren\/(gallery|previews)\/)?[\w-]{1,120}$/.test(publicId)) continue;
+      if (/^ngaren\/gallery\/clip-[a-f0-9-]{36}$/.test(publicId)) {
+        const base = "https://res.cloudinary.com/" + cloud + "/video/upload/";
+        collection.push({ id: publicId, caption: typeof caption === "string" ? caption.trim() : "",
+          src: base + "c_limit,h_480,q_72,w_480/" + publicId + ".jpg",
+          video: base + publicId + ".mp4" });
+        continue;
+      }
       const image = (width: number) =>
         "https://res.cloudinary.com/" + cloud + "/image/upload/c_limit,w_" + width +
         ",h_" + width + ",f_auto,q_auto/" + publicId;

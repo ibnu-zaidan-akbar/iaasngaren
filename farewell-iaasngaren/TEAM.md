@@ -57,22 +57,24 @@ Buka /team lalu pilih ikon profil di kanan atas. Saat development, gunakan /team
 
 ## Bulk upload Dome Gallery
 
-Jalankan supabase/migrations/007_gallery_batch.sql lalu 008_general_gallery.sql sesudah 006 melalui SQL Editor. Gunakan Node.js 24 dan .env.local yang sama dengan bulk upload scrapbook. Dari folder aplikasi jalankan:
+Jalankan supabase/migrations/007_gallery_batch.sql, 008_general_gallery.sql dan 009_gallery_video.sql sesudah 006 melalui SQL Editor. Gunakan Node.js 24 dan .env.local yang sama dengan bulk upload scrapbook. Dari folder aplikasi jalankan:
 
 ~~~cmd
 npm run gallery:init
 ~~~
 
-Taruh semua foto langsung di gallery-media. Subfolder bulan lama juga dibaca setelah folder utama jika masih ada. Foto JPG, JPEG, PNG atau WebP statis maksimal 10 MB dan 50 megapiksel per file. Nama file bebas. Urutan mengikuti nama file dengan urutan angka alami. File dengan isi identik hanya dipakai sekali pada posisi pertama. Caption opsional melalui captions.json di samping foto, misalnya {"jalan.jpg":"Jalan ke Cipelah"} dengan maksimal 160 karakter.
+Taruh semua foto dan video langsung di gallery-media. Subfolder bulan lama juga dibaca setelah folder utama jika masih ada. Foto JPG, JPEG, PNG atau WebP statis maksimal 10 MB dan 50 megapiksel per file. Nama file bebas. Urutan mengikuti nama file dengan urutan angka alami. File dengan isi identik hanya dipakai sekali pada posisi pertama. Caption opsional melalui captions.json di samping media, misalnya {"jalan.jpg":"Jalan ke Cipelah"} dengan maksimal 160 karakter.
 
 ~~~cmd
 npm run gallery:upload -- --dry-run
 npm run gallery:upload
 ~~~
 
-Perintah pertama hanya memeriksa data lokal. Perintah kedua mengganti SELURUH isi team_gallery, termasuk entri manual dan yang disembunyikan. Pindahkan foto lama ke luar gallery-media sebelum validasi jika tidak ingin menampilkannya. Foto yang masih ada di folder tetap masuk. Semua baris hasil upload terlihat dan mengikuti urutan serta caption lokal. Jangan menjalankan dua batch bersamaan.
+Perintah pertama hanya memeriksa data lokal. Perintah kedua mengganti SELURUH isi team_gallery, termasuk entri manual dan yang disembunyikan. Pindahkan media lama ke luar gallery-media sebelum validasi jika tidak ingin menampilkannya. Media yang masih ada di folder tetap masuk. Semua baris hasil upload terlihat dan mengikuti urutan serta caption lokal. Jangan menjalankan dua batch bersamaan.
 
-Galeri kosong ditolak. Pengunggah hanya mengirim preview WebP publik hingga 1280 px. File asli tetap di komputer. Foto aktif yang identik dipakai ulang. Jika upload gagal, koleksi yang tampil tidak diganti. Jalankan ulang setelah memperbaiki masalah. Penggantian database berlangsung dalam satu transaksi. Setelah sukses, aset bulk lama yang tidak terpakai dihapus dari Cloudinary. Jika pembersihan gagal, batch berikutnya mencoba lagi. Jangan memakai ulang ID ngaren/gallery/bulk- di tempat lain. Aset manual, scrapbook dan foto profil tidak dihapus dari Cloudinary. Halaman lama dalam cache bisa menampilkan gambar pengganti sampai dimuat ulang setelah regenerasi.
+Galeri kosong ditolak. Untuk foto, pengunggah hanya mengirim preview WebP publik hingga 1280 px. Untuk video MP4, MOV, M4V atau WebM maksimal 100 MB per file, pengunggah mengirim file sumber ke Cloudinary. Simpan salinan asli di komputer. Cloudinary mengonversinya menjadi MP4 H.264 dengan audio AAC jika tersedia, sisi terpanjang maksimal 1280 px dan batas 30 fps. Pemrosesan dan pembuatan poster JPEG hingga 480 px dilakukan saat upload. Validasi lokal hanya memeriksa ukuran, ekstensi dan duplikasi video, tanpa menguji codec. Semua video di Dome Gallery bersifat publik. Hanya poster yang dimuat di galeri, pemutar muncul di detail. Video surat tetap terpisah.
+
+Media aktif yang identik dipakai ulang. Jika upload gagal, koleksi yang tampil tidak diganti. Jalankan ulang setelah memperbaiki masalah. Penggantian database berlangsung dalam satu transaksi. Setelah sukses, aset bulk lama yang tidak terpakai dihapus dari Cloudinary. Jika pembersihan gagal, batch berikutnya mencoba lagi. Jangan memakai ulang ID ngaren/gallery/bulk- atau ngaren/gallery/clip- di tempat lain. Aset manual, scrapbook dan foto profil tidak dihapus dari Cloudinary. Halaman lama dalam cache bisa menampilkan gambar pengganti sampai dimuat ulang setelah regenerasi.
 
 ## Tiga foto pembuka
 

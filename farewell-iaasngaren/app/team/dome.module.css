@@ -59,3 +59,19 @@
   .dome dialog[open] {animation:unfold .24s ease-out}
   @keyframes unfold {from {opacity:0}}
 }
+
+.play {
+  position:absolute;bottom:12%;right:8%;display:grid;place-items:center;
+  width:16%;aspect-ratio:1;border-radius:50%;background:#24150dc9;
+  box-shadow:0 1px 5px #1e0d0655;pointer-events:none;
+}
+.play::after {
+  content:"";width:36%;height:42%;background:#fff3dc;
+  clip-path:polygon(0 0,100% 50%,0 100%);margin-left:7%;
+}
+.dome dialog figure.clip {width:min(var(--max-width),calc(var(--max-height) * 1.778))}
+.clip video {
+  width:100%;height:auto;min-height:0;max-height:var(--max-height);
+  background:#190f0b;object-fit:contain;
+}
+.clip .retry {padding:3rem 1rem;color:#572e1c;text-decoration:underline}

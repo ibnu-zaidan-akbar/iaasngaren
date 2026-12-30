@@ -13,7 +13,7 @@ async function main() {
     return;
   }
   const plans = await galleryPlan(root);
-  console.log("Seluruh koleksi Dome Gallery akan diganti dengan", plans.length, "foto unik.");
+  console.log("Seluruh koleksi Dome Gallery akan diganti dengan", plans.length, "media unik.", plans.filter(p => p.video).length, "video.");
   if (values["dry-run"]) {
     for (const plan of plans) console.log(plan.path);
     console.log("Validasi lokal selesai. Tidak ada data dikirim.");

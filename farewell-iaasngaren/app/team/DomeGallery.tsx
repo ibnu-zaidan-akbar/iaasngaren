@@ -10,6 +10,21 @@ const rows = 4;
 const wrap = (n: number, size: number) => ((n % size) + size) % size;
 const clamp = (n: number, limit: number) => Math.max(-limit, Math.min(limit, n));
 
+function ClipPlayer({ photo }: { photo: GalleryPhoto }) {
+  const [failed, setFailed] = useState(false);
+  const [attempt, retry] = useState(0);
+  return <figure className={s.clip}>
+    {failed ? <button className={s.retry} onClick={() => {
+      retry(n => n + 1);
+      setFailed(false);
+    }}>Video gagal dimuat. Coba lagi</button> :
+      <video key={attempt} controls playsInline preload="metadata" poster={photo.src}
+        aria-label={photo.caption || "Video perjalanan Ngaren"} src={photo.video}
+        onError={() => setFailed(true)} />}
+    {photo.caption && <figcaption>{photo.caption}</figcaption>}
+  </figure>;
+}
+
 export function DomeGallery({ photos }: { photos: GalleryPhoto[] }) {
   const stage = useRef<HTMLDivElement>(null);
   const sphere = useRef<HTMLDivElement>(null);
@@ -161,7 +176,7 @@ export function DomeGallery({ photos }: { photos: GalleryPhoto[] }) {
       const transform = "rotateY(" + x * step + "deg) rotateX(" + tilt +
         "deg) translateZ(var(--radius)) rotate(" + ((index * 7) % 5 - 2) + "deg)";
       tiles.push(<button key={x + "/" + row} className={s.tile} style={{ transform }}
-        tabIndex={-1} aria-label={"Perbesar foto " + (photo.caption || (index + 1))}
+        tabIndex={-1} aria-label={(photo.video ? "Buka video " : "Perbesar foto ") + (photo.caption || (index + 1))}
         onPointerUp={e => {
           // Touch browsers can suppress the synthetic click immediately after a swipe.
           if (e.pointerType === "touch" && e.isPrimary && !dragged.current) select(index);
@@ -172,6 +187,7 @@ export function DomeGallery({ photos }: { photos: GalleryPhoto[] }) {
         <img src={photo.src} alt="" decoding="async" loading="lazy" draggable={false}
           onError={e => { if (photo.fallback && e.currentTarget.getAttribute("src") !== photo.fallback)
             e.currentTarget.src = photo.fallback; }} />
+        {photo.video && <i className={s.play} aria-hidden="true" />}
       </button>);
     }
   }
@@ -180,14 +196,15 @@ export function DomeGallery({ photos }: { photos: GalleryPhoto[] }) {
     else select(wrap(selected + direction, photos.length));
   }
   return <div className={s.dome} onKeyDown={e => {
+    if (e.target instanceof HTMLVideoElement) return;
     if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
       e.preventDefault();
       turn(e.key === "ArrowLeft" ? -1 : 1);
     }
   }}>
-    <p>Geser untuk memutar · Ketuk foto untuk memperbesar</p>
+    <p>Geser untuk memutar · Ketuk untuk membuka foto atau video</p>
     <div ref={stage} className={s.stage} tabIndex={0} role="group"
-      aria-label="Galeri foto. Gunakan panah kiri atau kanan dan Enter untuk membuka foto."
+      aria-label="Galeri foto dan video. Gunakan panah kiri atau kanan dan Enter untuk membuka pilihan."
       onKeyDown={e => {
         if (e.key === "Enter" && e.target === e.currentTarget) {
           e.preventDefault();
@@ -197,7 +214,8 @@ export function DomeGallery({ photos }: { photos: GalleryPhoto[] }) {
       <div className={s.sphere} ref={sphere} style={{ "--tile": "calc(var(--radius) * " + step * .0153 + ")" } as React.CSSProperties}>{tiles}</div>
     </div>
     {opened && <Modal close={() => select(null)}>
-      <LargePrint expanded key={selected} photo={photos[selected]} />
+      {photos[selected].video ? <ClipPlayer key={selected} photo={photos[selected]} /> :
+        <LargePrint expanded key={selected} photo={photos[selected]} />}
     </Modal>}
   </div>;
 }

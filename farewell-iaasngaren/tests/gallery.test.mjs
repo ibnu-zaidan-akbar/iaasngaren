@@ -53,3 +53,32 @@ test("empty and invalid input stop before writes, identical files collapse, uplo
   await writeFile(join(root,"3.bmp"),"invalid");
   await assert.rejects(galleryPlan(root),/Format/);
 });
+
+test("mixed gallery deduplicates video and publishes only after conversion", async t => {
+  const root = await mkdtemp(join(tmpdir(), "ngaren-clips-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  await copyFile("public/team/kenangan.mp4", join(root,"1.mp4"));
+  await copyFile("public/team/kenangan.mp4", join(root,"3.MP4"));
+  await copyFile("public/journal/photos/0.webp", join(root,"2.webp"));
+  const plans = await galleryPlan(root);
+  assert.deepEqual(plans.map(p => p.video), [true,false]);
+  const log = [];
+  const api = {
+    gallery: async ({op,batch}) => {
+      log.push(op);
+      if (op==="publish") {
+        assert.deepEqual(batch.map(item => item.id),["clip","photo"]);
+        return [];
+      }
+      return { [batch[0]]: {id: op==="prepare_video" ? "clip":"photo", active:false} };
+    },
+    uploadClip: async () => { throw Error("conversion failed"); },
+    upload: async () => log.push("photo"),
+  };
+  await assert.rejects(replaceGallery(plans,api), /conversion failed/);
+  assert.deepEqual(log,["prepare_video","prepare"]);
+  log.length=0;
+  api.uploadClip=async id => log.push(id);
+  await replaceGallery(plans,api);
+  assert.deepEqual(log,["prepare_video","prepare","clip","photo","publish"]);
+});
