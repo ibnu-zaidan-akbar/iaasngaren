@@ -13,6 +13,7 @@ test("Team login, profile isolation, switching, logout and public pages", async 
   let calls = 0;
   const ticket = "00000000-0000-4000-8000-000000000001";
   let saved;
+  let published = [];
   process.env.CLOUDINARY_CLOUD_NAME="test-only";
   process.env.CLOUDINARY_API_KEY="test";
   process.env.CLOUDINARY_API_SECRET="test-secret";
@@ -31,7 +32,7 @@ test("Team login, profile isolation, switching, logout and public pages", async 
     }
     if(req.url==="/rest/v1/rpc/team_content"){
       const send=value=>res.end(JSON.stringify(value));
-      if(b.op==="list")return send({items:[]});
+      if(b.op==="list")return send({items:published});
       if(!sessions.has(b.session_digest))return send({error:"unauthorized"});
       if(b.op==="save"){saved=b;return send({ok:true});}
       if(b.op==="mine")return send({items:[{kind:"video",videoId:ticket}]});
@@ -58,8 +59,8 @@ test("Team login, profile isolation, switching, logout and public pages", async 
   await new Promise(resolve=>server.listen(0,"127.0.0.1",resolve));
   t.after(async()=>{server.close();await app.close();});
   const base="http://127.0.0.1:"+server.address().port;
-  const send=(url,cookie="",body,from=origin)=>fetch(base+url,{
-    redirect:"manual",method:body?"POST":"GET",headers:{cookie,origin:from,"content-type":"application/json"},
+  const send=(url,cookie="",body,from=origin,headers={})=>fetch(base+url,{
+    redirect:"manual",method:body?"POST":"GET",headers:{...headers,cookie,origin:from,"content-type":"application/json"},
     body:JSON.stringify(body),
   });
   for(const url of ["/","/team"]) assert.equal((await send(url)).status,200);
@@ -101,6 +102,19 @@ test("Team login, profile isolation, switching, logout and public pages", async 
   const a=await cookie(login(0)), b=await cookie(login(1));
   assert.deepEqual(await read(a),profiles[0]);
   assert.deepEqual(await read(b),profiles[1]);
+  await t.test("Grid returns senders only and opening a letter signs only its video",async()=>{
+    const url="/api/team/content?";
+    const senders=profiles.map(({id,display_name})=>({profileId:id,displayName:display_name}));
+    published=[{...senders[0],kind:"text",message:"Halo"}, {...senders[0],kind:"video",videoId:ticket},
+      {...senders[1],kind:"text",message:"Hai"}];
+    assert.deepEqual(await (await send(url+"view=senders")).json(),{items:senders});
+    const {items}=await (await send(url+"profile="+profiles[0].id)).json();
+    assert.equal(items.length,2);
+    assert.equal(items[0].message,"Halo");
+    assert.ok(new URL(items[1].url).searchParams.has("expires_at"));
+    assert.deepEqual(await (await send(url+"profile="+profiles[1].id)).json(),{items:[published[2]]});
+    published=[];
+  });
   await t.test("Team content validates session, origin, text, ticket and upload size",async()=>{
     const url="/api/team/content";
     const save={action:"save",message:"  Halo!  "};
@@ -111,7 +125,8 @@ test("Team login, profile isolation, switching, logout and public pages", async 
     for(const input of [{...save,profileId:profiles[1].id},{...save,message:" "},{...save,message:"a".repeat(3001)},
       {...save,published:"false"},{action:"reserve",bytes:100000001},{action:"publish",kind:"video"}])
       assert.equal((await send(url,a,input)).status,400);
-    assert.equal((await send(url,a,save)).status,200);
+    assert.equal((await send(url,b,save,origin,{"X-Team-Profile":profiles[0].id})).status,401);
+    assert.equal((await send(url,a,save,origin,{"X-Team-Profile":profiles[0].id})).status,200);
     assert.equal(saved.body,"Halo!");
     assert.equal(saved.visible,true);
     assert.equal(sessions.get(saved.session_digest).id,profiles[0].id);

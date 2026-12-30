@@ -1,0 +1,77 @@
+.dome {
+  --radius:86vw;
+  color:#f9e4c4;width:100%;min-height:0;display:grid;grid-template-rows:auto minmax(0,1fr);
+}
+.dome p {font-size:clamp(14px,1.32vw,19px);padding-inline:20px;text-wrap:balance}
+.stage {
+  position:relative;overflow:hidden;min-height:0;
+  perspective:calc(var(--radius) * 1.75);
+  touch-action:pan-y pinch-zoom;user-select:none;cursor:grab;
+  mask-image:linear-gradient(transparent,#000 8% 92%,transparent);
+  margin:clamp(6px,1.6svh,16px) 0 0;
+}
+.stage:focus-visible {outline:2px solid #ffdda6;outline-offset:-3px}
+.sphere {
+  position:absolute;width:var(--radius);height:0;left:calc(50% - var(--radius) / 2);top:50%;
+  transform-style:preserve-3d;transform:translateZ(calc(-1 * var(--radius)))
+}
+.tile {
+  position:absolute;left:calc(50% - var(--tile) / 2);top:calc(-.375 * var(--tile));
+  width:var(--tile);height:calc(.75 * var(--tile));padding:calc(var(--tile) * .035);
+  padding-bottom:calc(var(--tile) * .055);background:url("/team/fibers.svg"),#fff1da;background-blend-mode:soft-light;
+  box-shadow:0 6px 14px #1406019c,inset 0 0 12px #a46b4126;
+  color:#42261b;backface-visibility:hidden;
+}
+.tile img {display:block;width:100%;height:100%;object-fit:cover;pointer-events:none}
+.stage:active,.stage:active .tile {cursor:grabbing}
+@media(hover:hover) {
+  .tile:hover {box-shadow:0 0 0 2px #fff4d5,0 6px 18px #120400ab}
+}
+.dome dialog {
+  --edge:clamp(8px,1vw,16px);
+  max-width:97vw;max-height:96dvh;padding:var(--edge);
+}
+.dome dialog::backdrop {background:#170b06cc}
+.dome dialog figure {
+  --max-width:calc(92vw - 2 * var(--edge));
+  --max-height:calc(88dvh - 2 * var(--edge));
+  display:flex;flex-direction:column;align-items:center;width:min-content;max-height:88dvh;
+}
+.dome dialog figure:has(figcaption) {
+  --max-width:calc(90vw - 2 * var(--edge));
+  --max-height:calc(87dvh - 2 * var(--edge) - 3rem);
+}
+.dome dialog img {display:block;min-height:0;max-width:none;height:auto;max-height:var(--max-height);object-fit:contain}
+.dome dialog figcaption {flex:none;width:100%;font-size:clamp(18px,3.2dvh,29px);line-height:1.2;padding:7px 0 2px;overflow-wrap:anywhere;text-wrap:balance}
+.dome dialog > button {position:fixed;top:1.5dvh;right:1.5vw;z-index:2}
+@media(prefers-reduced-motion:no-preference){
+  @supports (animation-timeline:view()) and (animation-range:entry 0% entry 100%) {
+    /* Move the viewport only. The sphere keeps its own drag and rotation transforms. */
+    .stage {
+      animation:revealDome ease-out backwards;
+      animation-timeline:view();animation-range:entry 0% entry 65%;
+    }
+    @keyframes revealDome {
+      from {transform:translateY(6svh);opacity:.5}
+      to {transform:translateY(0);opacity:1}
+    }
+  }
+  .dome dialog[open] {animation:unfold .24s ease-out}
+  @keyframes unfold {from {opacity:0}}
+}
+
+.play {
+  position:absolute;bottom:12%;right:8%;display:grid;place-items:center;
+  width:16%;aspect-ratio:1;border-radius:50%;background:#24150dc9;
+  box-shadow:0 1px 5px #1e0d0655;pointer-events:none;
+}
+.play::after {
+  content:"";width:36%;height:42%;background:#fff3dc;
+  clip-path:polygon(0 0,100% 50%,0 100%);margin-left:7%;
+}
+.dome dialog figure.clip {width:min(var(--max-width),calc(var(--max-height) * 1.778))}
+.clip video {
+  width:100%;height:auto;min-height:0;max-height:var(--max-height);
+  background:#190f0b;object-fit:contain;
+}
+.clip .retry {padding:3rem 1rem;color:#572e1c;text-decoration:underline}

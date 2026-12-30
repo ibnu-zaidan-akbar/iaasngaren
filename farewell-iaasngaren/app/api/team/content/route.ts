@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { currentHash, database, json, withTeam } from "../auth/server";
+import { currentHash, membership, database, json, withTeam } from "../auth/server";
 import { inspect, playback, removeVideo, signUpload } from "./video.mjs";
 
 const statuses: Record<string, number> = {
@@ -15,7 +15,16 @@ export function GET(request: NextRequest) {
       op: mine ? "mine" : "list", session_digest: mine ? currentHash(request) : null,
     });
     if (result.error) return failure(result.error);
-    return json({ items: result.items.map(({ videoId, ...rest }: { videoId?: string }) =>
+    const items: { profileId: string; displayName: string; videoId?: string }[] = result.items;
+    const params = request.nextUrl.searchParams;
+    if (!mine && params.get("view") === "senders") {
+      const senders = new Map(items.map(({ profileId, displayName }) =>
+        [profileId, { profileId, displayName }]));
+      return json({ items: [...senders.values()] });
+    }
+    const id = mine ? null : params.get("profile");
+    const letters = id === null ? items : items.filter(item => item.profileId === id);
+    return json({ items: letters.map(({ videoId, ...rest }: { videoId?: string }) =>
       videoId ? { ...rest, url: playback(videoId) } : rest) });
   });
 }
@@ -24,6 +33,9 @@ export function POST(request: NextRequest) {
   return withTeam(request, async () => {
     const session_digest = currentHash(request);
     if (!session_digest) return failure("unauthorized");
+    // Compare against the cookie on this same request, even when another tab just switched profiles.
+    const expected = request.headers.get("X-Team-Profile");
+    if (expected !== null && (await membership(request))?.id !== expected) return failure("unauthorized");
     const call = (op: string, fields: object = {}) =>
       database("rpc/team_content", { op, session_digest, ...fields });
     const invalid = () => json({ error: "invalid_input" }, 400);
