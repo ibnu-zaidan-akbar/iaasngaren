@@ -337,8 +337,8 @@ export function Scrapbook({ pages = defaults }: { pages?: Photo[][] } = {}) {
       </div>
       {from === 0 && <p className={s.hint} style={{ opacity: coverAmount(0), transitionDuration: timing }}>↻ &nbsp; Putar layar untuk menikmati dua halaman sekaligus.</p>}
       {to === last && <aside className={s.ending} inert={!!turn} style={{ opacity: closing, translate: "0 " + ((1 - closing) * 12) + "%", transitionDuration: timing }}>
-        <p>Perjalanannya selesai.<br />Kenali tim di balik perjalanan ini.</p>
-        <a href="/team" onClick={sound.stop}>Lihat Team →</a>
+        <p>Perjalanannya selesai.<br />Tapi kenangan tidak pernah hilang.</p>
+        <a href="/team" onClick={sound.stop}>Lihat Memori →</a>
         <button onClick={() => { sound.stop(); setPage(0); }}>Baca ulang</button>
       </aside>}
       <nav className={current === 0 ? s.coverControls : s.controls} aria-label="Navigasi buku">

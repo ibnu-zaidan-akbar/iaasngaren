@@ -59,7 +59,7 @@ const stops = [
   [["Unpad", 23, 93], ["Cileunyi", 33, 78], ["Bandung", 67, 65],
     ["Soreang", 49, 49], ["Ciwidey", 35, 31], ["Cipelah", 42, 6]],
   [["Rumah Umi Lilis", 89, 17], ["Kantor Kepala Desa", 77, 39],
-    ["Rumah Pak Sukmana", 51, 48], ["Rumah Pak Syarif", 22, 75], ["View Curug Cipelah", 8, 87]],
+    ["Rumah Pak Ali", 51, 48], ["Rumah Pak Syarif", 22, 75], ["View Curug Cipelah", 8, 87]],
 ] as const;
 
 export function RouteMap({ village }: { village: boolean }) {
