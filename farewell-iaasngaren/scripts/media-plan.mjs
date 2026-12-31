@@ -20,12 +20,18 @@ export async function prepare(path) {
   if (!info.isFile() || info.size > 10_000_000) throw Error(path + ": perlu file sampai 10 MB");
   const original = await readFile(path);
   const image = sharp(original, { limitInputPixels: 50000000, failOn: "warning" });
-  const meta = await image.metadata();
-  const ext = path.split(".").pop().toLowerCase().replace(/^jpg$/, "jpeg");
-  if (meta.format !== ext || (meta.pages ?? 1) !== 1) throw Error("Format tidak sesuai: " + path);
-  const preview = await image.rotate().resize(1280, 1280, {
-    fit: "inside", withoutEnlargement: true,
-  }).webp({ quality: 82 }).toBuffer();
+  let meta;
+  let preview;
+  try {
+    meta = await image.metadata();
+    const ext = path.split(".").pop().toLowerCase().replace(/^jpg$/, "jpeg");
+    if (meta.format !== ext || (meta.pages ?? 1) !== 1) throw Error("Format tidak sesuai");
+    preview = await image.rotate().resize(1280, 1280, {
+      fit: "inside", withoutEnlargement: true,
+    }).webp({ quality: 82 }).toBuffer();
+  } catch (error) {
+    throw Error(path + ": " + error.message);
+  }
   const hash = createHash("sha256").update(original).digest("hex").slice(0, 32);
   return { original, preview, hash };
 }

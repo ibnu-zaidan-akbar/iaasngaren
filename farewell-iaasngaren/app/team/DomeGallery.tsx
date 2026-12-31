@@ -18,7 +18,7 @@ function ClipPlayer({ photo }: { photo: GalleryPhoto }) {
       retry(n => n + 1);
       setFailed(false);
     }}>Video gagal dimuat. Coba lagi</button> :
-      <video key={attempt} controls playsInline preload="metadata" poster={photo.src}
+      <video key={attempt} controls autoPlay playsInline preload="metadata" poster={photo.src}
         aria-label={photo.caption || "Video perjalanan Ngaren"} src={photo.video}
         onError={() => setFailed(true)} />}
     {photo.caption && <figcaption>{photo.caption}</figcaption>}
@@ -49,7 +49,7 @@ export function DomeGallery({ photos }: { photos: GalleryPhoto[] }) {
     let center = 0, step = maxStep;
     let active = false, visible = false;
     let target: number | null = null;
-    let drag: { id: number; x: number; y: number; time: number } | null = null;
+    let drag: { id: number; x: number; y: number; startX: number; startY: number; time: number; tile: number | null } | null = null;
 
     function draw() {
       world.style.transform = "translateZ(calc(-1 * var(--radius))) rotateX(" + pitch +
@@ -121,27 +121,32 @@ export function DomeGallery({ photos }: { photos: GalleryPhoto[] }) {
       dragged.current = false;
       target = null;
       speed = 0;
-      drag = { id: e.pointerId, x: e.clientX, y: e.clientY, time: e.timeStamp };
+      const raw = (e.target as Element | null)?.closest<HTMLButtonElement>("button[data-tile]")?.dataset.tile;
+      const tile = raw !== undefined ? Number(raw) : null;
+      drag = { id: e.pointerId, x: e.clientX, y: e.clientY, startX: e.clientX, startY: e.clientY, time: e.timeStamp, tile };
     }
     function pan(e: PointerEvent) {
       if (!drag || e.pointerId !== drag.id) return;
-      const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
-      if (!dragged.current && Math.hypot(dx, dy) < 6) return;
+      const tapLimit = e.pointerType === "touch" ? 16 : 6;
+      if (!dragged.current && Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY) < tapLimit) return;
       if (!dragged.current) viewport.setPointerCapture(e.pointerId);
+      const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
       dragged.current = true;
       const factor = 57.3 / world.offsetWidth;
       yaw -= dx * factor;
       if (e.pointerType !== "touch") pitch = clamp(pitch + dy * factor, step);
       speed = clamp(-dx * factor / Math.max(e.timeStamp - drag.time, 8), .11);
-      drag = { id: e.pointerId, x: e.clientX, y: e.clientY, time: e.timeStamp };
+      drag = { ...drag, x: e.clientX, y: e.clientY, time: e.timeStamp };
       draw();
     }
     function release(e: PointerEvent) {
       if (drag?.id !== e.pointerId) return;
+      const tapped = !dragged.current && e.type === "pointerup" && e.pointerType === "touch" ? drag.tile : null;
       if (e.type === "pointercancel" || e.timeStamp - drag.time > 80 || preference.matches) speed = 0;
       drag = null;
       idleUntil = performance.now() + 2500;
       wake();
+      if (tapped !== null) select(tapped);
     }
     viewport.addEventListener("pointerdown", down);
     window.addEventListener("pointermove", pan);
@@ -175,12 +180,8 @@ export function DomeGallery({ photos }: { photos: GalleryPhoto[] }) {
       const tilt = (row - .5 + (x % 2 ? .14 : -.14)) * step * .735;
       const transform = "rotateY(" + x * step + "deg) rotateX(" + tilt +
         "deg) translateZ(var(--radius)) rotate(" + ((index * 7) % 5 - 2) + "deg)";
-      tiles.push(<button key={x + "/" + row} className={s.tile} style={{ transform }}
+      tiles.push(<button key={x + "/" + row} className={s.tile} data-tile={index} style={{ transform }}
         tabIndex={-1} aria-label={(photo.video ? "Buka video " : "Perbesar foto ") + (photo.caption || (index + 1))}
-        onPointerUp={e => {
-          // Touch browsers can suppress the synthetic click immediately after a swipe.
-          if (e.pointerType === "touch" && e.isPrimary && !dragged.current) select(index);
-        }}
         onClick={e => { if (!dragged.current || !e.detail) select(index); }}>
         {/* Cloudinary already serves a sized thumbnail. */}
         {/* eslint-disable-next-line @next/next/no-img-element */}

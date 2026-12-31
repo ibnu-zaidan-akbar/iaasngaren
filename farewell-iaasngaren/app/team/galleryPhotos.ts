@@ -13,7 +13,7 @@ export function galleryPhotos(catalog: Photo[], cloud?: string, gallery: Gallery
       if (/^ngaren\/gallery\/clip-[a-f0-9-]{36}$/.test(publicId)) {
         const base = "https://res.cloudinary.com/" + cloud + "/video/upload/";
         collection.push({ id: publicId, caption: typeof caption === "string" ? caption.trim() : "",
-          src: base + "c_limit,h_480,q_72,w_480/" + publicId + ".jpg",
+          src: base + "c_limit,h_480,q_72,w_480,so_auto/" + publicId + ".jpg",
           video: base + publicId + ".mp4" });
         continue;
       }

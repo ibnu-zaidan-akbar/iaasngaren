@@ -49,7 +49,7 @@ export default async function Team() {
       <Letters portraits={media.portraits} />
     </section>
     <section id="galeri" aria-labelledby="gallery-title" className={s.gallery}>
-      <h2 id="gallery-title">Potongan Perjalanan</h2>
+      <h2 id="gallery-title">Our Random Photos</h2>
       <DomeGallery photos={galleryPhotos(catalog.flat(), cloud, media.gallery)} />
     </section>
     <footer className={s.end}>
