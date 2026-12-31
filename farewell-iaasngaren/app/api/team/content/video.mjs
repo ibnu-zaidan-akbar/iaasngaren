@@ -1,6 +1,7 @@
 import { v2 as cloudinary } from "cloudinary";
 
 const delivery = { type: "authenticated", resource_type: "video" };
+const derived = "c_limit,h_1280,w_1280,vc_h264,ac_aac,q_auto";
 const now = () => Math.floor(Date.now() / 1000);
 function credentials() {
   const { CLOUDINARY_CLOUD_NAME: cloud_name, CLOUDINARY_API_KEY: api_key,
@@ -17,8 +18,8 @@ export function signUpload(ticket) {
   const { cloud_name, api_key, api_secret } = credentials();
   const params = {
     public_id: publicId(ticket), timestamp: now(), type: delivery.type,
-    overwrite: "false", asset_folder: "ngaren/team", format: "mp4",
-    transformation: "c_limit,h_1280,w_1280,vc_h264,ac_aac,q_auto",
+    overwrite: "false", asset_folder: "ngaren/team",
+    eager: derived, eager_async: "true",
   };
   return {
     ticket, url: "https://api.cloudinary.com/v1_1/" + cloud_name + "/video/upload",
@@ -26,9 +27,22 @@ export function signUpload(ticket) {
   };
 }
 
-export function playback(ticket) {
-  return cloudinary.utils.private_download_url(publicId(ticket), "mp4", {
-    ...credentials(), ...delivery, expires_at: now() + 600, attachment: false,
+export async function playback(ticket) {
+  const id = publicId(ticket);
+  const creds = credentials();
+  try {
+    const asset = await cloudinary.api.resource(id, { ...creds, ...delivery, media_metadata: true, timeout: 2500 });
+    if (Array.isArray(asset?.derived) && asset.derived.some(d => d?.transformation === derived && d?.format === "mp4")) {
+      return cloudinary.url(id, {
+        ...creds, ...delivery, format: "mp4",
+        raw_transformation: derived, sign_url: true, secure: true,
+      });
+    }
+  } catch {
+    // Fall back to the original authenticated download URL if eager is still processing or unavailable.
+  }
+  return cloudinary.utils.private_download_url(id, "mp4", {
+    ...creds, ...delivery, expires_at: now() + 600, attachment: false,
   });
 }
 

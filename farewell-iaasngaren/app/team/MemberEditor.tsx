@@ -121,8 +121,9 @@ export default function MemberEditor({ close }: { close: () => void }) {
     setValidated(false);
     setVideo(null);
     if (!file) return;
-    if (!file.size || !file.type.startsWith("video/")) {
-      setError("Pilih file video yang valid.");
+    const isMp4 = file.type === "video/mp4" || file.name.toLowerCase().endsWith(".mp4");
+    if (!file.size || !isMp4) {
+      setError("Format video harus MP4. Konversi video ke MP4 terlebih dahulu.");
       return;
     }
     if (file.size > 60000000) {
@@ -203,7 +204,7 @@ export default function MemberEditor({ close }: { close: () => void }) {
                 onError={() => { setValidated(false); setError(video ? "Video tidak dapat dibaca. Coba format MP4." : "Buka ulang editor untuk memuat video."); }} />}
               <label className={s.file}>
                 {src ? "Pilih video lain" : "Pilih video"}
-                <input type="file" id="upload" accept="video/*" onChange={e => {
+                <input type="file" id="upload" accept="video/mp4,.mp4" onChange={e => {
                   pick(e.target.files?.[0]);
                   e.target.value = "";
                 }} />
@@ -212,7 +213,7 @@ export default function MemberEditor({ close }: { close: () => void }) {
                 <small className={s.filename}>{video.file.name}</small>
                 <button className={s.link} onClick={() => pick()}>Batalkan pilihan</button>
               </>}
-              <small>Maksimal 10 menit dan 60 MB. Disarankan MP4.</small>
+              <small>Maksimal 10 menit dan 60 MB. Wajib format MP4.</small>
             </>}
             <p>Semua orang bisa melihat isi yang diterbitkan.</p>
             <div className={s.actions}>

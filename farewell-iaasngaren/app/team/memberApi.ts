@@ -49,13 +49,19 @@ export async function uploadVideo(profile: Profile, file: File, progress: (value
   await new Promise<void>((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open("POST", url);
-    xhr.timeout = 300000;
+    xhr.timeout = 600000;
     const fail = () => reject(Error("Unggahan gagal. Coba lagi dengan koneksi stabil atau video yang lebih kecil."));
     xhr.upload.onprogress = e => {
       if (e.lengthComputable) progress(Math.round(100 * e.loaded / e.total));
     };
     xhr.onerror = xhr.ontimeout = xhr.onabort = fail;
-    xhr.onload = () => { if (xhr.status >= 200 && xhr.status < 300) resolve(); else fail(); };
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300) return resolve();
+      let detail = "";
+      try { detail = JSON.parse(xhr.responseText)?.error?.message ?? ""; } catch {}
+      reject(Error(detail ? `Unggahan gagal (${xhr.status}): ${detail}` :
+        "Unggahan gagal. Coba lagi dengan koneksi stabil atau video yang lebih kecil."));
+    };
     xhr.send(form);
   });
   return ticket;

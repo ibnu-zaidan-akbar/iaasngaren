@@ -24,8 +24,8 @@ export function GET(request: NextRequest) {
     }
     const id = mine ? null : params.get("profile");
     const letters = id === null ? items : items.filter(item => item.profileId === id);
-    return json({ items: letters.map(({ videoId, ...rest }: { videoId?: string }) =>
-      videoId ? { ...rest, url: playback(videoId) } : rest) });
+    return json({ items: await Promise.all(letters.map(async ({ videoId, ...rest }: { videoId?: string }) =>
+      videoId ? { ...rest, url: await playback(videoId) } : rest)) });
   });
 }
 
