@@ -46,7 +46,7 @@ test("Team media uses the server RPC and validates Cloudinary IDs", async t => {
 test("dome renders a JPEG poster and keeps the MP4 URL separate", () => {
   const id = "ngaren/gallery/clip-00000000-0000-4000-8000-000000000001";
   const [clip, photo] = galleryPhotos(photos,"demo",[{publicId:id},{publicId:"ngaren/gallery/test"}]);
-  assert.equal(clip.src,"https://res.cloudinary.com/demo/video/upload/c_limit,h_480,q_72,w_480,so_auto/"+id+".jpg");
+  assert.equal(clip.src,"https://res.cloudinary.com/demo/video/upload/c_limit,f_jpg,h_480,q_72,so_auto,w_480/"+id+".jpg");
   assert.equal(clip.video,"https://res.cloudinary.com/demo/video/upload/"+id+".mp4");
   assert.equal(photo.video,undefined);
 });
